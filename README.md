@@ -1,0 +1,62 @@
+# Bon's Burgers — Turno da Noite
+
+Fan game não oficial, no estilo FNAF 1, ambientado no universo de *The Walten Files*.
+Os personagens e cenários vêm das referências em `images/`. Iluminação, filtro CCTV/VHS e todos os sons são gerados em código (canvas + WebAudio).
+
+## Como rodar
+```
+python3 -m http.server 8080
+```
+Abra http://localhost:8080 e use fones de ouvido.
+Aberto direto pelo arquivo (`file://`), o navegador bloqueia a leitura de pixels e o filtro VHS completo é desativado.
+
+## Assets
+`assets/` é gerada a partir de `images/` (recorte de fundo, corte de bordas, redução e closes dos rostos):
+```
+python3 tools/build_assets.py      # requer Pillow
+```
+
+## Controles
+| Ação | Mouse | Teclado |
+|---|---|---|
+| Olhar para os lados | mouse nas bordas | ← → |
+| Monitor | passar o mouse na barra inferior | ESPAÇO / S |
+| Porta esq. / dir. | botão vermelho | Q / E |
+| Luz esq. / dir. | botão branco | A / D |
+| Câmeras | clicar na sala na planta | 1–9, 0 (=10), ↑ ↓ |
+| Parar a fita da Susan | clicar no gravador da mesa | M |
+
+## Câmeras (planta oficial: Bunny Smiles Inc. / CyberFun Tech 1973)
+| | | | |
+|---|---|---|---|
+| 01 Show Stage | 02 Dining Area | 03 Backstage | 04 Staff Only Area |
+| 05 Felix's Office / Contabilidade | 06 Computer & Technicals | 07 Bunny Smiles Area | 08 Entrance / Lobby |
+| 09 Hallway B (porta esq.) | 10 Hallway A (porta dir.) | 11 Game Zone · Palco do Boozoo | 12 Generator |
+| 13 Kitchen (só áudio) | 14 Restrooms | 15 Back Alley | 16 Customer Parking |
+
+Rotas: **Bon** Stage → Backstage → Staff Only → Hallway B · **Suzie** Stage → Bunny Smiles → Computer & Technicals → Lobby → Hallway A · **Sha** Kitchen → Restrooms → Hallway A · **Boozoo** Game Zone → Hallway B (correndo).
+
+## Visual
+Fita VHS colorida no estilo das fitas de *The Walten Files*: cor escorrendo e borrada, sombras azul-arroxeadas, pretos leitosos, faixa de tracking rolando e texto de tela de videocassete. Os animatrônicos às vezes estão de costas e **viram a cabeça para a lente** quando você abre a câmera, podem aparecer **colados na câmera** ou com a cabeça quebrada de lado, e tremem como se faltassem quadros na fita.
+
+## Som
+Reverb de prédio vazio, drone grave contínuo, rangidos, pancadas e arrastos distantes, a música do palco tocando sozinha, sussurros, crianças rindo, batimento cardíaco que acelera com o perigo, e tom próprio em cada sala (gerador, chuva no beco/estacionamento, lâmpada dos banheiros, geladeira da cozinha, computadores, fliperama).
+
+## Sala de segurança
+- Janelas ao lado das portas: com a luz acesa, mostram quem vem pelo corredor.
+- Três monitores na mesa com CAM 01–03 ao vivo (baixa qualidade, mas dá para ver alguém sumir do palco).
+- Gravador de rolo com as fitas da engenheira **Susan Woodings**: uma por noite, com legenda.
+- Mural com cartazes de desaparecidos, relógio de parede, lâmpada fluorescente falhando e alucinações raras.
+
+## Personagens
+- **Bon**: Stage → Dining → Hallway B → porta esquerda. Congela enquanto você o observa, levanta a cabeça no palco se você ficar olhando e chora quando para na sua porta. Quando a energia acaba, é ele quem aparece.
+- **Suzie (Banny)**: Stage → Dining → Lobby → Hallway A → porta direita. Na porta fechada, força a maçaneta e desiste chorando.
+- **Sha**: Cozinha → Restrooms (brincando de esconde-esconde numa cabine) → Hallway A → porta direita. Ela **demora a sair**: só vai embora depois de 22 a 40 s de porta fechada, enquanto a energia escorre. Na CAM 05 ela fica colada na lente, encarando.
+- **Boozoo (Charles Brook)**: o mágico de cartola, no palco dele (CAM 03). Quanto mais perto de sair, mais o rosto some num rabisco. Avança com o monitor abaixado e corre pelo Hallway B. Feche a porta esquerda. Cada batida custa energia.
+- **Gbon Man**: sentado, inerte, no salão escuro. Se a cadeira dele estiver vazia, ele está no escritório. Levante o monitor em menos de 2 s.
+- **Shadow**: easter egg quase imperceptível, no fundo dos corredores ou grudado no teto. Não mata, mas drena energia e distorce o sinal.
+- **Billy e Rocket**: largados no backstage. O Rocket nunca está na mesma posição.
+
+## Depuração
+`?debug` libera as teclas: `F` Gbon no escritório · `G` Shadow · `P` energia em 3% · `T` +1 hora · `C` Charles sai · `H` Sha na porta.
+`?debug&cena=cam1` … `cam16`, `office`, `luzL`, `luzR`, `gbon`, `low`, `js_bon`/`js_suzie`/`js_sha`/`js_charles` montam uma cena direto, com a IA parada. Extras: `&ch=0..3` (estágio do Boozoo), `&olhar` (já olhando o palco há tempo), `&raw` (sem filtro).

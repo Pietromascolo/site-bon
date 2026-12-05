@@ -407,7 +407,7 @@ const ASSETS = ['bon', 'suzie', 'sha', 'charles', 'gbon', 'shadow', 'billy', 'ro
   'face_bon', 'face_suzie', 'face_charles', 'face_gbon', 'stage', 'wall', 'hall', 'lobby',
   'outside', 'poster_logo', 'drawing_scream', 'js_bon', 'js_sha', 'lobby_color',
   'bg_staff.jpg', 'bg_generator.jpg', 'bg_offices.jpg', 'bg_backstage.jpg', 'bg_alley.jpg', 'bg_dining.jpg', 'bg_cyber.jpg', 'office_room.jpg',
-  'cam_bath.jpg', 'cam_kitchen.jpg', 'cam_felix.jpg', 'cam_party.jpg', 'cam_lobby.jpg', 'cam_locker.jpg'];
+  'cam_bath.jpg', 'cam_kitchen.jpg', 'cam_felix.jpg', 'cam_party.jpg', 'cam_lobby.jpg', 'cam_locker.jpg', 'cam_kids.jpg'];
 const IMG = {};
 let loaded = 0;
 ASSETS.forEach(n => {
@@ -415,7 +415,7 @@ ASSETS.forEach(n => {
   const key = n.replace(/\.\w+$/, '');
   im.onload = () => { IMG[key] = im; loaded++; };
   im.onerror = () => { loaded++; console.warn('asset ausente:', n); };
-  im.src = (n.includes('.') ? `assets/${n}` : `assets/${n}.png`) + '?v=11';     // ?v força baixar a imagem nova (o site guarda cache por 7 dias)
+  im.src = (n.includes('.') ? `assets/${n}` : `assets/${n}.png`) + '?v=13';     // ?v força baixar a imagem nova (o site guarda cache por 7 dias)
 });
 
 // posição dos olhos (fração da largura/altura do sprite), medida nas referências
@@ -763,7 +763,7 @@ const CAMS = [
   { n: 4, id: 'STAFF', name: 'EMPLOYEES ONLY / LOCKER ROOM', r: [[962, 83, 1157, 220], [1029, 220, 1157, 304]] },
   { n: 5, id: 'OFFICES', name: "FELIX'S OFFICE", r: [[147, 522, 368, 658]] },
   { n: 6, id: 'CYBER', name: 'COMPUTER & TECHNICALS', r: [[912, 627, 1112, 685]] },
-  { n: 7, id: 'BUNNY', name: 'ART DEPT. / BUNNY SMILES', r: [[452, 688, 741, 843]] },
+  { n: 7, id: 'BUNNY', name: 'KIDS AREA', r: [[452, 688, 741, 843]] },
   { n: 8, id: 'LOBBY', name: 'LOBBY', r: [[743, 688, 1015, 865]] },
   { n: 9, id: 'HALLB', name: 'HALLWAY B', r: [[1033, 437, 1181, 520], [1033, 520, 1112, 625], [1033, 306, 1117, 437]] },
   { n: 10, id: 'HALLA', name: 'HALLWAY A', r: [[510, 625, 910, 685]] },
@@ -1079,6 +1079,7 @@ const SH_SPOTS = {
   10: [{ x: 368, fy: 238, h: 62, a: 0.5 }, { x: 470, fy: 4, h: 70, a: 0.4, flipY: true }],
   3: [{ x: 228, fy: 250, h: 120, a: 0.5 }],
   4: [{ x: 700, fy: 262, h: 140, a: 0.45 }],
+  7: [{ x: 538, fy: 240, h: 120, a: 0.5 }],
   5: [{ x: 92, fy: 300, h: 170, a: 0.45 }],
   2: [{ x: 650, fy: 290, h: 120, a: 0.5 }],
   13: [{ x: 232, fy: 218, h: 140, a: 0.5 }],
@@ -2205,35 +2206,12 @@ function roomCyber() {
   lighting(0.88, lights);
 }
 /* ------------------------------------------------ CAM 07 — Bunny Smiles Area */
+// CAM 07 — área infantil (kids area): escorregador, mesinha das crianças, mural da Bon's Burgers
 function roomBunny() {
-  box([140, 50, 620, 250], { wall: '#5a2a7a', f1: '#c8c2b2', f2: '#1a1020', tile: 52, wain: '#8a1a1a' });
-  wallFill(140, 50, 480, 200, 50);
-  g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(140, 50, 480, 200);
-  // letreiro
-  g.fillStyle = '#c8b040'; g.fillRect(270, 64, 220, 34);
-  txt('BUNNY SMILES', 380, 89, 26, '#5a1a6a', 'center');
-  for (let i = 0; i < 7; i++) fillEll(Math.random() < 0.15 ? '#3a3020' : '#e8d890', 262 + i * 39, 60, 3, 3);
-  // piscina de bolinhas
-  g.fillStyle = '#2a4a8a'; g.fillRect(170, 260, 250, 56);
-  const r = mulberry(14), cols = ['#a02020', '#2050a0', '#c0a020', '#20802a', '#8a2a9a'];
-  for (let i = 0; i < 120; i++) fillEll(cols[i % 5], 178 + r() * 234, 256 + r() * 18, 6, 6);
-  g.fillStyle = '#d8d0c0'; g.fillRect(166, 272, 258, 6);
-  // escorregador
-  quad([[470, 140], [500, 140], [600, 320], [560, 320]], '#a02a2a');
-  g.strokeStyle = '#6a6a64'; g.lineWidth = 3; g.beginPath(); g.moveTo(470, 140); g.lineTo(470, 320); g.moveTo(500, 140); g.lineTo(500, 320); g.stroke();
-  // balões, alguns murchos
-  [[230, 120, '#a02020', 1], [260, 106, '#2050a0', 1], [600, 120, '#c0a020', 0.5], [640, 150, '#8a2a9a', 0.3]].forEach(([x, y, c, k]) => {
-    g.strokeStyle = '#999'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y + 14 * k); g.lineTo(x + 4, 250); g.stroke();
-    fillEll(c, x, y + (1 - k) * 60, 12 * k + 4, 15 * k + 3);
-  });
-  // Billy, o palhaço, sentado contra a parede
-  sprite('billy', 110, 362, 230, { crop: 0.62, rot: -0.1, dark: 0.3 });
-  const lights = [{ x: 380, y: 90, r: 200, a: flick(0.1) ? 0.6 : 0.2, sy: 0.7 }, { x: 290, y: 270, r: 140, a: 0.4 }];
-  if (animsAt('BUNNY').some(a => a.id === 'suzie')) {
-    place(anim('suzie'), 440, 340, 240, { dark: 0.3, eyes: 'human', tilt: anim('suzie').tilt - 0.2, cx: 420 });
-    lights.push({ x: 440, y: 220, r: 100, a: 0.45 });
-  }
-  lighting(0.9, lights);
+  photo('cam_kids', { seed: 7, tint: 'rgba(22,18,16,0.2)' });
+  if (animsAt('BUNNY').some(a => a.id === 'suzie')) place(anim('suzie'), 300, 300, 190, { cx: 300 });
+  drawShadowSpot(7);
+  lighting(0.7, [{ x: 400, y: 30, r: 320, a: flick(0.09) ? 0.85 : 0.3, sy: 0.9 }, { x: 330, y: 170, r: 200, a: 0.45 }]);
 }
 
 /* ------------------------------------------------ CAM 12 — Generator */

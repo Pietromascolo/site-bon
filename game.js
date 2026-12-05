@@ -406,7 +406,8 @@ const MELODY = [0, 3, 7, 12, 11, 7, 3, 2, 0, 3, 8, 7, 5, 3, 2, -1, 0, -5, -2, 0]
 const ASSETS = ['bon', 'suzie', 'sha', 'charles', 'gbon', 'shadow', 'billy', 'rocket',
   'face_bon', 'face_suzie', 'face_charles', 'face_gbon', 'stage', 'wall', 'hall', 'lobby',
   'outside', 'poster_logo', 'drawing_scream', 'js_bon', 'js_sha', 'lobby_color',
-  'bg_staff.jpg', 'bg_generator.jpg', 'bg_offices.jpg', 'bg_backstage.jpg', 'bg_alley.jpg', 'bg_dining.jpg', 'bg_cyber.jpg', 'office_room.jpg'];
+  'bg_staff.jpg', 'bg_generator.jpg', 'bg_offices.jpg', 'bg_backstage.jpg', 'bg_alley.jpg', 'bg_dining.jpg', 'bg_cyber.jpg', 'office_room.jpg',
+  'cam_bath.jpg', 'cam_kitchen.jpg', 'cam_felix.jpg', 'cam_party.jpg', 'cam_lobby.jpg'];
 const IMG = {};
 let loaded = 0;
 ASSETS.forEach(n => {
@@ -484,7 +485,9 @@ const RIG = {
 const VAR = {}, VSIL = {};
 function fillEllC(x, col, cx, cy, rx, ry) { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.28); x.fill(); }
 
-// versão "1982": suja, rasgada, com endoesqueleto exposto e sangue
+// sangue só como easter egg (1 em 30 vezes, ou ?sangue)
+const GORE_EGG = /[?&]sangue/.test(location.search) || Math.random() < 1 / 30;
+// versão "1982": suja, rasgada, com endoesqueleto exposto
 function buildVariants() {
   for (const id of Object.keys(RIG)) {
     const im = IMG[id];
@@ -507,7 +510,7 @@ function buildVariants() {
       x.fillStyle = '#0a0806'; x.beginPath(); x.ellipse(px, py, rw, rh, r() * 3, 0, 6.28); x.fill();
       x.strokeStyle = '#5a5a54'; x.lineWidth = 1.5;
       x.beginPath(); x.moveTo(px - rw * 0.7, py); x.lineTo(px + rw * 0.7, py + rh * 0.3); x.stroke();
-      x.strokeStyle = 'rgba(140,30,20,0.8)'; x.lineWidth = 1;
+      x.strokeStyle = GORE_EGG ? 'rgba(140,30,20,0.8)' : 'rgba(30,26,22,0.8)'; x.lineWidth = 1;
       x.beginPath(); x.moveTo(px - rw * 0.4, py - rh * 0.4); x.quadraticCurveTo(px, py + rh, px + rw * 0.5, py - rh * 0.2); x.stroke();
     }
     // lágrimas (sangue na Suzie e na Sha, óleo preto no Bon e no Boozoo) e sangue escorrendo da boca
@@ -519,9 +522,9 @@ function buildVariants() {
       x.stroke();
       fillEllC(x, `rgba(${col},0.8)`, sx + (r() - 0.5) * 4, sy + len, wdt * 0.9, wdt * 1.3);
     };
-    for (let i = 0; i < GORE[0]; i++) { const [fx, fy] = ey[i % 2]; drip(fx * iw + (r() - 0.5) * 6, fy * ih + 3, 50 + r() * 90, GORE[1], 1.2 + r() * 1.8); }
+    if (GORE_EGG) for (let i = 0; i < GORE[0]; i++) { const [fx, fy] = ey[i % 2]; drip(fx * iw + (r() - 0.5) * 6, fy * ih + 3, 50 + r() * 90, GORE[1], 1.2 + r() * 1.8); }
     const mx = (ey[0][0] + ey[1][0]) / 2 * iw, my = (ey[0][1] + 0.035) * ih;
-    for (let i = 0; i < GORE[2]; i++) drip(mx + (r() - 0.5) * 26, my + r() * 8, 20 + r() * 80, `${90 + r() * 50 | 0},8,6`, 1 + r() * 2.5);
+    if (GORE_EGG) for (let i = 0; i < GORE[2]; i++) drip(mx + (r() - 0.5) * 26, my + r() * 8, 20 + r() * 80, `${90 + r() * 50 | 0},8,6`, 1 + r() * 2.5);
     // órbitas mais fundas
     ey.forEach(([fx, fy]) => {
       const gr = x.createRadialGradient(fx * iw, fy * ih, 0, fx * iw, fy * ih, ih * 0.03);
@@ -530,7 +533,7 @@ function buildVariants() {
     });
     if (id === 'bon') {   // cicatrizes no olho direito e no canto direito da boca
       const ex = ey[1][0] * iw, eyy = ey[1][1] * ih;
-      x.strokeStyle = 'rgba(40,10,10,0.9)'; x.lineWidth = 2;
+      x.strokeStyle = 'rgba(20,14,12,0.9)'; x.lineWidth = 2;
       x.beginPath(); x.moveTo(ex - 2, eyy - 12); x.lineTo(ex + 3, eyy + 12); x.stroke();
       x.beginPath(); x.moveTo(ex + 4, eyy + 30); x.lineTo(ex + 14, eyy + 14); x.stroke();
     }
@@ -616,23 +619,19 @@ function eye(mode, x, y, r, iris, look, a, seed) {
    pose 0: parado · 1: colado na lente · 2: cabeça quebrada de lado.
    Às vezes ele está de costas para a câmera e vira a cabeça de uma vez quando você olha. */
 function place(a, x, fy, h, o = {}) {
-  const tw = twitch(a), sn = snap(a);
-  const sd = a.id.length * 1.7, sway = Math.sin(S.time * 0.55 + sd) * 0.035 + Math.sin(S.time * 0.21 + sd * 2) * 0.03;
-  const stare = clamp((S.camT - 4) / 3, 0, 1);                 // olhou demais: ele olha de volta
-  const p = { dark: 0.3, eyes: 'glow', ...o, tilt: lerp((o.tilt === undefined ? a.tilt : o.tilt) + sway, 0, stare * 0.7) + sn.tilt + tw.tilt, turn: (o.turn || 0) * (1 - stare) + sn.turn };
-  if (stare > 0.6) { p.eyes = 'human'; p.look = [0, 0]; }
-  fy += Math.sin(S.time * 0.8 + sd) * 0.8;
+  const stare = S.camT > 6;                                     // olhou demais: os olhos acendem
+  const p = { dark: 0.55, eyes: 'glow', ...o, tilt: o.tilt === undefined ? a.tilt : o.tilt, turn: o.turn || 0 };
+  if (o.dark !== undefined) p.dark = Math.max(0.5, o.dark);
+  if (stare) { p.eyes = 'human'; p.look = [0, 0]; }
   if (a.pose === 2 && !o.noPose) p.tilt += a.id === 'sha' ? 1.5 : 1.05;
   if (a.pose === 1 && !o.noPose) {
     const R = RIG[a.id];
     h = 175 / R.split;
     fy = 175 + h - h * R.split * 0.5;
     x = (o.cx || 380) - h * (VAR[a.id] ? VAR[a.id].width / VAR[a.id].height : 0.4) * (R.px - 0.5);
-    p.eyes = 'human'; p.dark = Math.min(p.dark, 0.2);
-    S.extraLight = { x: o.cx || 380, y: 175, r: 230, a: 0.7 };
+    p.eyes = 'human'; p.dark = 0.45;
   }
-  if (tw.on) drawAnim(a.id, x - tw.dx * 2, fy, h, { ...p, a: 0.28 });        // rastro na fita
-  drawAnim(a.id, x + tw.dx, fy, h, p);
+  drawAnim(a.id, x, fy, h, p);
 }
 
 function snap(a) {
@@ -857,10 +856,11 @@ function newNight(n) {
     monitor: false, monA: 0, cam: 1, pan: (OW - W) / 2, camBlack: 0,
     po: null, js: null, flick: 0,
     anims: [
-      // Bon anda pelos bastidores; Suzie passa onde a Susan trabalhava; Sha se esconde nos banheiros
-      mk('bon', ['STAGE', 'BACKSTAGE', 'STAFF', 'HALLB', 'LDOOR'], 'L', ai.bon, 6.2, 'DINING'),
-      mk('suzie', ['STAGE', 'BUNNY', 'CYBER', 'LOBBY', 'HALLA', 'RDOOR'], 'R', ai.suzie, 4.6, 'DINING'),
-      mk('sha', ['KITCHEN', 'BATH', 'HALLA', 'RDOOR'], 'R', ai.sha, 5.5, 'KITCHEN'),
+      // todos começam no palco. Bon vai pelos bastidores, Suzie pela cozinha (porta esquerda),
+      // Sha pelo salão e pelos banheiros até o corredor A (porta direita)
+      mk('bon', ['STAGE', 'BACKSTAGE', 'STAFF', 'HALLB', 'LDOOR'], 'L', ai.bon, 6.2, 'BACKSTAGE'),
+      mk('suzie', ['STAGE', 'DINING', 'KITCHEN', 'HALLB', 'LDOOR'], 'L', ai.suzie, 4.6, 'DINING'),
+      mk('sha', ['STAGE', 'DINING', 'BATH', 'HALLA', 'RDOOR'], 'R', ai.sha, 5.5, 'DINING'),
     ],
     ch: { ai: ai.ch, stage: 0, tm: 5, lock: 0, outT: 0, run: false, runT: 0, runDur: 1.5, bangs: 0 },
     gb: { active: false, t: 0, cd: 1, done: false },
@@ -1074,7 +1074,9 @@ const SH_SPOTS = {
   10: [{ x: 368, fy: 238, h: 62, a: 0.5 }, { x: 470, fy: 4, h: 70, a: 0.4, flipY: true }],
   3: [{ x: 690, fy: 250, h: 110, a: 0.45 }],
   4: [{ x: 150, fy: 250, h: 100, a: 0.45 }],
-  5: [{ x: 500, fy: 236, h: 80, a: 0.5 }],
+  5: [{ x: 92, fy: 300, h: 170, a: 0.45 }],
+  2: [{ x: 650, fy: 290, h: 120, a: 0.5 }],
+  13: [{ x: 232, fy: 218, h: 140, a: 0.5 }],
   12: [{ x: 160, fy: 300, h: 120, a: 0.45 }, { x: 380, fy: 74, h: 80, a: 0.35, flipY: true }],
   15: [{ x: 380, fy: 258, h: 70, a: 0.55 }],
 };
@@ -1179,8 +1181,8 @@ function update(dt) {
   } else if (mode === 'jumpscare') {
     S.js.t += dt;
     if (S.js.hold) S.js.t = Math.min(S.js.t, 0.45);
-    fx.glitch = 1;
-    fx.static = 0.12 + Math.random() * 0.3;
+    fx.glitch = S.js.t < 0.2 ? 1 : 0.5;
+    fx.static = S.js.who === 'gbon' ? 0.12 + Math.random() * 0.3 : 0.03 + Math.random() * 0.08;
     fx.shake = 0.3;
     if (S.js.t > 1.3) {
       if (S.js.who === 'gbon') {
@@ -1411,13 +1413,15 @@ function debugScene() {
   if (sc.startsWith('cam')) {
     const c = +sc.slice(3);
     S.monitor = true; S.monA = 1; S.cam = c;
-    if (c === CAM.STAGE) anim('bon').loc = anim('suzie').loc = 'STAGE';
-    if (c === CAM.DINING) anim('suzie').loc = 'DINING';
+    if (c === CAM.STAGE) anim('bon').loc = anim('suzie').loc = anim('sha').loc = 'STAGE';
+    if (c === CAM.DINING) anim('suzie').loc = anim('sha').loc = 'DINING';
     if (c === CAM.STAFF) anim('bon').loc = 'STAFF';
     if (c === CAM.CYBER) anim('suzie').loc = 'CYBER';
     if (c === CAM.BUNNY) anim('suzie').loc = 'BUNNY';
     if (c === CAM.BATH) Object.assign(anim('sha'), { loc: 'BATH' });
-    if (c === CAM.KITCHEN) Object.assign(anim('sha'), { loc: 'KITCHEN' });
+    if (c === CAM.KITCHEN) anim('suzie').loc = 'KITCHEN';
+    if (c === CAM.BACKSTAGE) anim('bon').loc = 'BACKSTAGE';
+    if (c === CAM.HALLB && /[?&]suzie/.test(location.search)) anim('suzie').loc = 'HALLB';
     if (SH_SPOTS[c] && !/[?&]odd=/.test(location.search)) { spawnShadow(c); S.sh.t = 1e9; }
     const od = /[?&]odd=(\w+)/.exec(location.search);
     if (od) { rollOdd(c, od[1]); S.odd.t = 0.7; S.odd.dur = 999; S.odd.gone = false; }
@@ -1863,6 +1867,10 @@ function roomStage() {
       drawAnim('suzie', 470, 292, 180, { tilt: -0.24, nod: 1.3, turn: -0.35, dark: 0.15, eyes: 'off' });
       lights.push({ x: 470, y: 185, r: 125, a: flick(0.2) ? 0.88 : 0.3, sy: 1.5 });
     }
+    if (a.id === 'sha') {
+      drawAnim('sha', 386, 296, 186, { tilt: 0.12, nod: 1.1, turn: 0.2, dark: 0.2, eyes: k > 0.9 ? 'glow' : 'off' });
+      lights.push({ x: 386, y: 190, r: 120, a: flick(0.12) ? 0.85 : 0.3, sy: 1.5 });
+    }
   });
   partyTable(140, 324, 150); partyTable(620, 324, 150);
   lights.push({ x: 380, y: 140, r: 330, a: 0.35, sy: 0.7 });
@@ -1871,19 +1879,17 @@ function roomStage() {
 
 // CAM 02 — salão escuro (toalhas xadrez, cadeiras vermelhas, lanternas)
 // CAM 02 — salão: cabines de lanchonete, xadrez, o Gbon Man sentado numa delas
+// CAM 02 — salão de festas: mesa comprida, chapéus de festa, balões murchando
 function roomDining() {
-  photo('bg_dining', { seed: 21 });
-  if (IMG.poster_logo) { g.globalAlpha = 0.85; g.drawImage(IMG.poster_logo, 30, -6, 92, 132); g.globalAlpha = 1; }
-  if (IMG.drawing_scream) { g.globalAlpha = 0.7; g.drawImage(IMG.drawing_scream, 668, 26, 70, 104); g.globalAlpha = 1; }
-  const gb = S.gb;
-  if (!gb.active) sprite('gbon', 600, 330, 230, { crop: 0.55, dark: 0.35, a: 0.95 });
-  animsAt('DINING').forEach(a => {
-    if (a.id === 'bon') place(a, 300, 340, 250, { dark: 0.3, eyes: 'human', cx: 300 });
-    if (a.id === 'suzie') place(a, 420, 336, 236, { dark: 0.3, eyes: 'human', tilt: a.tilt + 0.15, cx: 420 });
-  });
-  const lights = [];
-  [[380, 40, 0.06], [720, 40, 0.3], [40, 40, 0.15]].forEach(([x, y, p]) => { if (flick(p)) lights.push({ x, y: y + 90, r: 190, a: 0.8, sy: 1.4, col: 'rgba(90,60,20,0.25)' }); });
-  lighting(0.9, lights);
+  photo('cam_party', { seed: 21, tint: 'rgba(30,20,14,0.22)' });
+  // em pé atrás da mesa comprida, encostados na parede (a mesa esconde as pernas)
+  const pos = { sha: [210, 330, 226], suzie: [340, 326, 220], bon: [455, 334, 236] };
+  g.save(); g.beginPath(); g.rect(0, 0, 760, 292); g.clip();
+  animsAt('DINING').forEach(a => { const q = pos[a.id]; if (q) place(a, q[0], q[1], q[2], { cx: q[0], noPose: true }); });
+  g.restore();
+  drawShadowSpot(2);
+  const lights = [{ x: 200, y: 60, r: 260, a: flick(0.06) ? 0.75 : 0.3, sy: 0.9 }, { x: 560, y: 40, r: 240, a: flick(0.15) ? 0.7 : 0.25, sy: 0.9 }];
+  lighting(0.84, lights);
 }
 // CAM 03 — palco secundário do Charles, paredes de desenhos infantis
 function roomCharles() {
@@ -1961,9 +1967,10 @@ function roomHallB() {
   hallBase(true);
   const lights = [{ x: 386, y: 170, r: 100, a: 0.6 }];
   if (flick(0.3)) lights.push({ x: 330, y: 290, r: 200, a: 0.75, sy: 0.7 });
+  if (animsAt('HALLB').some(a => a.id === 'suzie')) place(anim('suzie'), 430, 300, 190, { cx: 430 });
   if (animsAt('HALLB').some(a => a.id === 'bon')) {
-    place(anim('bon'), 330, 318, 220, { dark: 0.3, eyes: 'glow', cx: 360 });
-    lights.push({ x: 330, y: 220, r: 110, a: 0.55 });
+    place(anim('bon'), 330, 318, 220, { cx: 360 });
+    lights.push({ x: 330, y: 220, r: 110, a: 0.4 });
   }
   drawShadowSpot(9);
   const c = S.ch;
@@ -2003,77 +2010,36 @@ function roomHallA() {
 
 // CAM 06 — backstage: peças, cabeças, Billy e Rocket largados
 // CAM 03 — backstage / manutenção: prateleiras com peças, cabeças guardadas, Billy e Rocket largados
+// CAM 03 — bastidores / manutenção: peças, ferramentas, uma lâmpada pendurada
 function roomBackstage() {
   photo('bg_backstage', { seed: 33 });
-  [['face_suzie', 150, 96], ['face_charles', 330, 30], ['face_gbon', 560, 98]].forEach(([n, x, y]) => {
-    if (IMG[n]) { g.globalAlpha = 0.9; g.drawImage(IMG[n], x, y, 52, 40); g.globalAlpha = 1; }
-  });
-  sprite('billy', 120, 370, 240, { crop: 0.78, rot: -0.12, dark: 0.3 });
-  sprite('rocket', 480, 362, 190, { rot: S.rocketTilt, dark: 0.3 });
+  if (animsAt('BACKSTAGE').some(a => a.id === 'bon')) place(anim('bon'), 290, 350, 240, { cx: 290 });
   drawShadowSpot(3);
-  const sw = Math.sin(performance.now() / 1000 * 1.3) * 60;
+  const sw = Math.sin(performance.now() / 1000 * 0.9) * 40;
   g.strokeStyle = '#000'; g.lineWidth = 1; g.beginPath(); g.moveTo(380, 0); g.lineTo(380 + sw * 0.3, 40); g.stroke();
   fillEll('#e8dcb0', 380 + sw * 0.3, 42, 4, 5);
-  lighting(0.9, [
-    { x: 380 + sw * 1.6, y: 200, r: 280, a: flick(0.06) ? 0.9 : 0.3, sx: 1.2, sy: 0.9 },
-    { x: 140, y: 250, r: 140, a: flick(0.4) ? 0.55 : 0.1 },
+  lighting(0.88, [
+    { x: 380 + sw * 1.6, y: 200, r: 280, a: flick(0.06) ? 0.85 : 0.3, sx: 1.2, sy: 0.9 },
+    { x: 140, y: 250, r: 140, a: flick(0.4) ? 0.5 : 0.1 },
   ]);
 }
 // CAM 13 — cozinha: aço, panelas balançando, a geladeira que nunca fecha. A Sha começa aqui.
+// CAM 13 — cozinha
 function roomKitchen() {
-  const t = performance.now() / 1000;
-  box([170, 70, 590, 240], { wall: '#8a8a7c', back: '#9a9a8a', f1: '#b8b2a2', f2: '#2a1a14', tile: 30, ceil: '#2a2824', wain: '#7a1a16' });
-  // azulejo branco sujo
-  g.strokeStyle = 'rgba(40,36,30,0.35)'; g.lineWidth = 1;
-  for (let y = 74; y < 190; y += 12) { g.beginPath(); g.moveTo(170, y); g.lineTo(590, y); g.stroke(); }
-  for (let x = 170; x < 590; x += 12) { g.beginPath(); g.moveTo(x, 70); g.lineTo(x, 190); g.stroke(); }
-  grime(131, 40, 200, 70, 380, 140);
-  // coifa e chapa
-  quad([[230, 70], [430, 70], [450, 120], [210, 120]], '#6a6a64');
-  g.fillStyle = '#2a2a28'; g.fillRect(220, 170, 220, 70);
-  g.fillStyle = '#111'; g.fillRect(226, 176, 208, 14);
-  fillEll('rgba(170,60,20,0.35)', 330, 182, 80, 5);                       // chapa ainda morna
-  // geladeira com a porta entreaberta, luz de dentro pulsando
-  g.fillStyle = '#c8c6b8'; g.fillRect(480, 92, 84, 152);
-  const fo = 0.32 + Math.sin(t * 0.35) * 0.04;
-  g.fillStyle = '#f0ecd0'; g.fillRect(480, 96, 84 * fo, 140);
-  g.fillStyle = '#a8a698'; g.fillRect(480 + 84 * fo, 92, 84 * (1 - fo), 152);
-  g.fillStyle = '#6a1a14'; g.fillRect(486, 150, 84 * fo - 10, 6);          // algo escorre na prateleira
-  fillEll('#555', 556, 160, 2, 8);
-  // bancada da frente
-  quad([[0, 268], [760, 268], [760, 300], [0, 300]], '#8e8e88');
-  g.fillStyle = '#3a3a38'; g.fillRect(0, 300, 760, 60);
-  for (let x = 30; x < 760; x += 120) { g.fillStyle = '#2a2a28'; g.fillRect(x, 306, 100, 48); fillEll('#8a8a84', x + 88, 330, 2, 6); }
-  // bandeja com pão de hambúrguer mordido
-  fillEll('#a8783a', 120, 264, 22, 8); fillEll('#c89a50', 120, 260, 20, 7); fillEll('#3a2a20', 132, 259, 6, 4);
-  // panelas penduradas, balançando sem vento
-  for (let i = 0; i < 5; i++) {
-    const px = 250 + i * 50, sw = Math.sin(t * 1.1 + i * 0.9) * (i === 3 ? 0.35 : 0.06);
-    g.save(); g.translate(px, 22); g.rotate(sw);
-    g.strokeStyle = '#2a2a28'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 30); g.stroke();
-    fillEll('#4a4a46', 0, 44, 15, 15); fillEll('#1a1a18', 0, 44, 11, 11);
-    g.restore();
-  }
-  const lights = [{ x: 520, y: 170, r: 150, a: 0.85, col: 'rgba(120,130,110,0.3)' },
-    { x: 330, y: 100, r: 260, a: flick(0.07) ? 0.8 : 0.25, sy: 0.9 }];
-  // a Sha agachada atrás da bancada, só os olhos e o topo da cabeça
-  if (animsAt('KITCHEN').some(a => a.id === 'sha')) {
-    g.save(); g.beginPath(); g.rect(0, 0, 760, 268); g.clip();
-    const bob = Math.sin(t * 0.7) * 3;
-    drawAnim('sha', 610, 470 + bob, 300, { dark: 0.6, eyes: 'glow', tilt: Math.sin(t * 0.4) * 0.15 });
-    g.restore();
-  }
+  photo('cam_kitchen', { seed: 13, tint: 'rgba(24,22,18,0.2)' });
+  const lights = [{ x: 350, y: 30, r: 300, a: flick(0.07) ? 0.8 : 0.3, sy: 0.8 }, { x: 640, y: 80, r: 180, a: 0.5 }];
+  // a Suzie parada na porta dos fundos
+  if (animsAt('KITCHEN').some(a => a.id === 'suzie')) place(anim('suzie'), 232, 218, 150, { dark: 0.6, cx: 232 });
   drawShadowSpot(13);
-  lighting(0.86, lights);
+  lighting(0.84, lights);
 }
 
 // CAM 08 — lobby (foto de câmera de segurança)
+// CAM 08 — entrada / balcão
 function roomLobby() {
-  g.fillStyle = '#000'; g.fillRect(0, 0, 760, H);
-  if (!cover('lobby_color', 760, 360, 10)) cover('lobby', 760, 360, 40);
-  const lights = [{ x: 330, y: 150, r: 300, a: 0.75, sy: 0.8, col: 'rgba(60,40,20,0.2)' }, { x: 650, y: 200, r: 160, a: 0.5 }];
-  if (animsAt('LOBBY').some(a => a.id === 'suzie')) place(anim('suzie'), 300, 352, 250, { dark: 0.35, eyes: 'glow', cx: 360 });
-  lighting(0.8, lights);
+  photo('cam_lobby', { seed: 8, tint: 'rgba(24,20,16,0.2)' });
+  if (animsAt('LOBBY').some(a => a.id === 'suzie')) place(anim('suzie'), 330, 270, 170, { cx: 330 });
+  lighting(0.82, [{ x: 300, y: 50, r: 300, a: flick(0.08) ? 0.8 : 0.3, sy: 0.8 }, { x: 520, y: 30, r: 220, a: 0.55 }]);
 }
 
 /* ------------------------------------------------ foto de fundo (CC0 / domínio público, ver CREDITS.md) */
@@ -2211,12 +2177,11 @@ function roomStaff() {
 }
 /* ------------------------------------------------ CAM 05 — Felix's Office / contabilidade do Jack Walten */
 /* ------------------------------------------------ CAM 05 — Felix's Office */
+// CAM 05 — escritório do Felix
 function roomOffices() {
-  photo('bg_offices', { seed: 55, tint: 'rgba(50,28,10,0.36)' });
-  // placa da porta e o recado na máquina
-  g.fillStyle = '#c8c0a8'; g.fillRect(150, 120, 76, 14); txt('J. WALTEN', 188, 131, 10, '#1a1a1a', 'center');
-  paper(600, 160, 60, 40, 0.05, w => { txt('ele ainda', w / 2, 14, 9, '#5a1a14', 'center'); txt('trabalha aqui', w / 2, 26, 9, '#5a1a14', 'center'); });
-  lighting(0.9, [{ x: 300, y: 200, r: 240, a: flick(0.05) ? 0.85 : 0.3, col: 'rgba(90,50,10,0.3)' }, { x: 640, y: 160, r: 120, a: 0.4 }]);
+  photo('cam_felix', { seed: 55, tint: 'rgba(40,24,10,0.22)' });
+  lighting(0.84, [{ x: 330, y: 20, r: 260, a: flick(0.05) ? 0.8 : 0.3, sy: 0.8, col: 'rgba(60,50,30,0.2)' },
+    { x: 505, y: 250, r: 120, a: 0.75, col: 'rgba(110,70,20,0.3)' }]);
   drawShadowSpot(5);
 }
 /* ------------------------------------------------ CAM 06 — Computer & Technicals / Art Department */
@@ -2285,40 +2250,16 @@ function roomGenerator() {
   lighting(0.82, lights);
 }
 /* ------------------------------------------------ CAM 14 — Restrooms */
+// CAM 14 — banheiros: a cabine do meio está aberta
 function roomBath() {
-  box([150, 60, 610, 250], { wall: '#4a8a86', back: '#56968e', f1: '#d0ccc0', f2: '#1a1a18', tile: 34 });
-  // azulejos
-  g.strokeStyle = 'rgba(40,40,36,0.4)'; g.lineWidth = 1;
-  for (let y = 60; y < 250; y += 14) { g.beginPath(); g.moveTo(150, y); g.lineTo(610, y); g.stroke(); }
-  for (let x = 150; x < 610; x += 14) { g.beginPath(); g.moveTo(x, 60); g.lineTo(x, 250); g.stroke(); }
-  // espelho e pias à esquerda
-  g.fillStyle = '#1a1c1c'; g.fillRect(170, 90, 120, 60);
-  g.fillStyle = 'rgba(180,190,190,0.12)'; g.fillRect(174, 94, 112, 52);
-  g.strokeStyle = 'rgba(0,0,0,0.6)'; g.beginPath(); g.moveTo(190, 94); g.lineTo(230, 146); g.moveTo(230, 146); g.lineTo(260, 110); g.stroke();
-  txt('VOCÊ ME ACHOU?', 230, 125, 12, 'rgba(140,20,15,0.7)', 'center');
-  [190, 250].forEach(x => { g.fillStyle = '#c8c8c0'; g.fillRect(x, 160, 44, 14); g.fillStyle = '#5a5a54'; g.fillRect(x + 18, 174, 8, 30); });
-  // cabines; a do meio entreaberta
+  photo('cam_bath', { seed: 14, tint: 'rgba(20,26,24,0.2)' });
   const sha = animsAt('BATH').find(a => a.id === 'sha');
-  for (let i = 0; i < 3; i++) {
-    const x = 330 + i * 92;
-    g.fillStyle = '#5a6a6a'; g.fillRect(x, 96, 86, 154);
-    if (i === 1) {
-      g.fillStyle = '#030303'; g.fillRect(x + 4, 100, 78, 150);
-      // brincando de esconde-esconde: só o rosto aparecendo
-      if (sha) {
-        g.save(); g.beginPath(); g.rect(x + 4, 100, 30, 150); g.clip();
-        drawAnim('sha', x + 40, 330, 250, { dark: 0.55, eyes: 'human', tilt: -0.5 });
-        g.restore();
-      }
-      g.fillStyle = '#6a7a7a'; g.fillRect(x + 30, 100, 56, 150);
-    } else {
-      g.fillStyle = '#6a7a7a'; g.fillRect(x + 4, 100, 78, 150);
-      fillEll('#2a2a28', x + 74, 175, 2, 3);
-    }
-    g.fillStyle = '#3a4444'; g.fillRect(x - 3, 96, 6, 154);
+  if (sha) {   // dentro da cabine aberta, só a silhueta e os olhos
+    g.save(); g.beginPath(); g.rect(398, 74, 50, 210); g.clip();
+    drawAnim('sha', 424, 300, 214, { dark: 0.75, eyes: 'glow', tilt: sha.tilt });
+    g.restore();
   }
-  const lights = [{ x: 380, y: 120, r: 300, a: flick(0.1) ? 0.88 : 0.3, sy: 0.9 }, { x: 230, y: 130, r: 110, a: 0.4 }];
-  lighting(0.84, lights);
+  lighting(0.82, [{ x: 330, y: 20, r: 320, a: flick(0.1) ? 0.85 : 0.3, sy: 0.8 }]);
 }
 
 /* ------------------------------------------------ CAM 15 — Back Alley */
@@ -2364,8 +2305,7 @@ function rollOdd(cam, force) {
   const p = force ? 1 : Math.min(0.45, 0.07 + S.night * 0.035 + S.hour * 0.025);
   if (S.odd && S.odd.cam === cam && S.odd.t < S.odd.dur) return;   // o que você viu continua lá
   if (Math.random() > p) { S.odd = null; return; }
-  const pool = ['text', 'eyes', 'cross', 'balloon', 'peek', 'freeze'];
-  if (S.hour >= 2 || S.night >= 3) pool.push('close', 'peek');
+  const pool = ['text', 'eyes', 'balloon', 'freeze'];
   const type = force || pick(pool);
   S.odd = { cam, type, t: 0, dur: { text: 99, eyes: 99, cross: 1.2, balloon: 99, peek: 99, freeze: 1.6, close: 0.32 }[type],
     seed: randi(1, 9999), word: pick(ODD_WORDS), face: pick(ODD_FACES), side: Math.random() < 0.5 ? -1 : 1,
@@ -2718,33 +2658,47 @@ function wrapText(s, x, y, maxW, size, col, a) {
   if (line) txt(line, x, yy, size, col, 'center', a);
 }
 
-const JS_IMG = { bon: 'js_bon', sha: 'js_sha', gbon: 'face_gbon' };
+const JS_IMG = { bon: 'js_bon', gbon: 'face_gbon' };
+if (GORE_EGG) JS_IMG.sha = 'js_sha';
+// jumpscare no estilo FNAF: vem do lado da porta, para na cara da câmera e sacode a cabeça gritando
 function drawJumpscare() {
   const t = S.js.t, who = S.js.who, im = IMG[JS_IMG[who]];
-  g.fillStyle = t < 0.06 ? '#ddd' : (Math.random() < 0.15 ? '#300' : '#000');
-  g.fillRect(0, 0, W, H);
+  const a = S.anims.find(x => x.id === who), side = a ? (a.side === 'L' ? -1 : 1) : 0;
+  const k = Math.min(1, t / 0.14), ease = 1 - Math.pow(1 - k, 3), thr = t > 0.14 ? 1 : 0;
+  // a sala atrás dele, quase apagada
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  if (who !== 'gbon') {
+    g.save(); try { drawOffice(); } catch (e) { /* sem sala */ } g.restore();
+    g.fillStyle = 'rgba(0,0,0,0.78)'; g.fillRect(0, 0, W, H);
+  }
+  const amp = 4 + thr * 15;
+  const jx = (Math.random() - 0.5) * 2 * amp + side * W * 0.45 * (1 - ease), jy = (Math.random() - 0.5) * amp;
+  const rot = Math.sin(t * 47) * 0.07 * thr + (Math.random() - 0.5) * 0.04;
   if (!im && RIG[who] && VAR[who]) {
-    // o rosto inteiro avança contra a lente
-    const R = RIG[who], hh = H * 1.15 / R.split * (0.6 + Math.min(1, t / 0.22) * 0.55 + Math.sin(t * 40) * 0.03);
+    const R = RIG[who];
+    const hh = H * 1.15 / R.split * (0.4 + ease * 0.42 + Math.sin(t * 31) * 0.03 * thr);
     const w = hh * VAR[who].width / VAR[who].height;
-    const fy = H / 2 + hh - hh * R.split * 0.5 + rand(-14, 14);
-    drawAnim(who, W / 2 - w * (R.px - 0.5) + rand(-20, 20), fy, hh, {
-      eyes: 'human', hat: who === 'charles', faceless: who === 'charles' && Math.random() < 0.5, tilt: rand(-0.12, 0.12),
-    });
+    const fy = H * 0.56 + hh - hh * R.split * 0.5 + jy;
+    const x = W / 2 - w * (R.px - 0.5) + jx;
+    const o = { eyes: 'human', hat: who === 'charles', faceless: who === 'charles' && Math.random() < 0.4, tilt: rot, nod: Math.sin(t * 38) * 0.3 * thr };
+    drawAnim(who, x + 18, fy, hh * 1.03, { ...o, a: 0.22 });                     // fantasma duplicado da fita
+    drawAnim(who, x, fy, hh, { ...o, dark: 0.1 });
   } else if (im) {
     const base = Math.max(W / im.width, H / im.height);
-    const sc = base * (0.75 + Math.min(1, t / 0.25) * 0.75 + Math.sin(t * 40) * 0.04);
+    const sc = base * (0.6 + ease * 0.9 + Math.sin(t * 31) * 0.04 * thr);
     const w = im.width * sc, h = im.height * sc;
-    const jx = (Math.random() - 0.5) * 40, jy = (Math.random() - 0.5) * 30;
     g.save();
-    g.translate(W / 2 + jx, H / 2 + jy);
-    g.rotate((Math.random() - 0.5) * 0.12);
+    g.translate(W / 2 + jx, H / 2 + jy); g.rotate(rot);
     g.drawImage(im, -w / 2, -h / 2, w, h);
-    g.globalAlpha = 0.3;                                   // fantasma duplicado
-    g.drawImage(im, -w / 2 + rand(-30, 30), -h / 2, w * 1.05, h * 1.05);
+    g.globalAlpha = 0.25; g.drawImage(im, -w / 2 + rand(-30, 30), -h / 2, w * 1.05, h * 1.05);
     g.restore();
   }
-  if (Math.random() < 0.25) { g.fillStyle = 'rgba(140,0,0,0.3)'; g.fillRect(0, 0, W, H); }
+  // clarão no impacto e piscadas de fita
+  if (t < 0.05 || (thr && Math.random() < 0.07)) { g.fillStyle = `rgba(235,235,225,${t < 0.05 ? 0.8 : 0.35})`; g.fillRect(0, 0, W, H); }
+  if (GORE_EGG && Math.random() < 0.25) { g.fillStyle = 'rgba(140,0,0,0.3)'; g.fillRect(0, 0, W, H); }
+  const vg = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.65);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.75)');
+  g.fillStyle = vg; g.fillRect(0, 0, W, H);
 }
 
 function drawOver() {

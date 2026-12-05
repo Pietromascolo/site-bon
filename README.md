@@ -28,6 +28,18 @@ python3 tools/build_assets.py      # requer Pillow
 | Pausar / menu do jogo | botão **II MENU** no topo da tela | ESC / P |
 | Volume (fica salvo) | **Configurações** (geral, efeitos, ambiente, fitas, chuvisco) | - / + (geral) |
 
+## Animatrônicos
+Como no FNAF, **todos começam no palco** (CAM 01, Showstoppers Stage) e andam sala por sala até as portas. Na câmera eles ficam **parados, no escuro**; quando você fica olhando demais, os olhos acendem. Se um deles se mexe enquanto você olha, a câmera corta.
+
+| Quem | Caminho | Porta |
+|---|---|---|
+| Bon | Palco → Backstage → Employees Only → Hallway B | esquerda |
+| Suzie | Palco → Dining Area → Kitchen → Hallway B | esquerda |
+| Sha | Palco → Dining Area → Restrooms → Hallway A | direita (e demora a ir embora) |
+| Boozoo (Charles) | Game Zone, como o Foxy: não deixe ele sair | esquerda |
+
+Jumpscare: ele entra pelo lado da porta e para na cara da câmera sacudindo a cabeça. **Sangue só aparece como easter egg** (1 em cada 30 vezes que o jogo abre).
+
 ## Noites
 São **5 noites**. As noites 1 e 2 são de aprendizado; a partir da **3ª** todos se mexem bem mais e a energia acaba mais rápido. Na 5ª, a fita acaba.
 
@@ -46,6 +58,7 @@ Durante a noite, **ESC** (ou o botão **II MENU** no topo) pausa o jogo, inclusi
 Tudo fica salvo no navegador. A dificuldade nova vale a partir da próxima noite.
 
 ## Câmeras (planta: `construcao.png`)
+Fotos novas: CAM 02 salão de festas, CAM 05 escritório do Felix, CAM 08 entrada/balcão, CAM 13 cozinha, CAM 14 banheiros (o HUD e o mini-mapa que vinham nas imagens foram apagados e os logos trocados pelo desenho do Bon).
 | | | | |
 |---|---|---|---|
 | 01 Showstoppers Stage | 02 Dining Area | 03 Backstage / Maintenance | 04 Employees Only |
@@ -62,7 +75,7 @@ Fita de camcorder dos anos 80, no espírito de *The Walten Files*: cor quente e 
 
 Os animatrônicos balançam devagar, às vezes estão de costas e **viram a cabeça para a lente** quando você abre a câmera, e se você ficar olhando demais **eles olham de volta** com olhos humanos.
 
-**Coisas que não deviam estar lá** (mais frequentes a cada hora e noite): frases escritas na parede, olhos piscando no escuro, alguém atravessando o fundo, um balão subindo sozinho, um rosto espiando da borda da imagem, a fita que **pausa** e volta com algo diferente, e um rosto colado na lente por um instante. O que aparece numa câmera continua lá enquanto você olha.
+**Coisas que não deviam estar lá** (mais frequentes a cada hora e noite): frases escritas na parede, olhos piscando no escuro, um balão subindo sozinho e a fita que **pausa** e volta com algo diferente. O que aparece numa câmera continua lá enquanto você olha.
 
 Na sala de segurança, uma **câmera no canto do teto** filma você e às vezes vira para te olhar.
 
@@ -88,4 +101,4 @@ Baseada na arte **Sala de Segurança do Bons Burger** (`assets/office_room.jpg`,
 
 ## Depuração
 `?debug` libera as teclas: `F` Gbon no escritório · `G` Shadow · `O` energia em 3% · `T` +1 hora · `C` Charles sai · `H` Sha na porta.
-`?debug&cena=cam1` … `cam16` (com `&odd=text|eyes|cross|balloon|peek|freeze|close` força um evento; `cena=office&odd` vira a câmera do teto, `&pan=0..260` posiciona a visão, `&fecha` baixa a porta esquerda), `office`, `luzL`, `luzR`, `gbon`, `low`, `menu`, `som` (Configurações), `pausa` (noite 2 pausada), `js_bon`/`js_suzie`/`js_sha`/`js_charles` montam uma cena direto, com a IA parada. Extras: `&ch=0..3` (estágio do Boozoo), `&olhar` (já olhando o palco há tempo), `&raw` (sem filtro).
+`?debug&cena=cam1` … `cam16` (com `&odd=text|eyes|balloon|freeze` força um evento; `cena=office&odd` vira a câmera do teto, `&pan=0..260` posiciona a visão, `&fecha` baixa a porta esquerda), `office`, `luzL`, `luzR`, `gbon`, `low`, `menu`, `som` (Configurações), `pausa` (noite 2 pausada), `js_bon`/`js_suzie`/`js_sha`/`js_charles` montam (com `&sangue` liga o easter egg do sangue) uma cena direto, com a IA parada. Extras: `&ch=0..3` (estágio do Boozoo), `&olhar` (já olhando o palco há tempo), `&raw` (sem filtro).

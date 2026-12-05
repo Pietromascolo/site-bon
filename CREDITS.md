@@ -11,3 +11,5 @@ Fotos reais usadas como fundo das câmeras. Todas são **CC0** ou **domínio pú
 - `assets/bg_cyber.jpg`: "Nurse's Office, Log Cabin Association Elementary School, Barkers Creek, NC" — w_lemay — CC0 — https://www.flickr.com/photos/59081381@N03/39684151113
 
 - `assets/office_room.jpg` — arte da sala de segurança feita pelo autor do jogo (HUD removido).
+- `assets/cam_party.jpg`, `cam_felix.jpg`, `cam_lobby.jpg`, `cam_kitchen.jpg`, `cam_bath.jpg` — artes das câmeras feitas pelo autor do jogo (HUD removido).
+- Logo do Bon colado nas paredes e cartazes: desenho "bons draw" (fan art, assinatura @oh_shoot_arts).

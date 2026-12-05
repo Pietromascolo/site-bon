@@ -809,17 +809,19 @@ const NIGHT_AI = [null,
 ];
 const DIFFS = [{ name: 'FÁCIL', ai: 0.65, drain: 0.85 }, { name: 'NORMAL', ai: 1, drain: 1 }, { name: 'DIFÍCIL', ai: 1.3, drain: 1.12 }, { name: 'PESADELO', ai: 1.65, drain: 1.25 }];
 const NIGHT_LINES = [null,
-  'Bem-vindo à Bon\'s Burgers. Vigie o palco do Charles. Feche as portas. Poupe energia.',
+  'Richie, zelador do turno da noite. A Bon\'s Burgers não tem guarda: só você e as câmeras. Vigie o palco do Boozoo. Feche as portas. Poupe energia.',
   'Se a Sha parar na sua porta, mantenha a porta fechada. Ela tem paciência. Você não precisa ter.',
-  'Se ouvir passos na cozinha, não é o cozinheiro. Não temos cozinheiro desde 1978.',
+  'Se ouvir passos na cozinha, não é o cozinheiro. O Wade não aparece desde o dia 30.',
   'O homem branco do salão não é um animatrônico. Se ele sumir da mesa, levante o monitor.',
-  'Última noite. Ele nunca foi embora. A fita continua gravando. Ninguém troca a fita.',
+  'Última noite antes de fecharem tudo. A Rosemary disse que vinha buscar umas coisas no backstage.',
 ];
+// noite 1 = 15/07/1974 ... noite 5 = 19/07/1974 (a Bon's Burgers fecha no dia 20)
+const tapeDate = () => `JUL. ${14 + Math.min(S ? S.night : 1, 5)} 1974`;
 const DEATH_LINES = {
   bon: 'Bon te encontrou no escuro.',
-  suzie: 'Suzie entrou pela porta da direita.',
+  suzie: 'Banny entrou pela porta da esquerda.',
   sha: 'Sha cansou de esperar.',
-  charles: 'Charles atravessou o Hallway B.',
+  charles: 'Boozoo atravessou o Hallway B.',
   gbon: '',
 };
 
@@ -1336,7 +1338,7 @@ function ambience(dt) {
 // fitas deixadas pela engenheira Susan Woodings (CyberFun Tech)
 const TAPES = [null,
   ['Alô? Aqui é Susan Woodings, engenharia da CyberFun Tech.',
-    'Se você está ouvindo isso, é o seu primeiro turno na Bon\'s Burgers.',
+    'Richie, se você está ouvindo isso, é o seu primeiro turno na Bon\'s Burgers.',
     'Os Showstoppers ficam em modo livre à noite. Se não andarem, os servos travam.',
     'Às vezes eles param na porta da sua sala. É um defeito no reconhecimento facial.',
     'Feche a porta e eles voltam para o palco. Quase sempre.',
@@ -1346,21 +1348,22 @@ const TAPES = [null,
     'A Sha está com um defeito. Quando ela para na porta, ela não vai embora.',
     'Ela fica ali, esperando. Como se fosse esconde-esconde.',
     'Deixe a porta fechada até ela desistir. Ela sempre desiste. Uma hora.',
-    'A Banny... a Suzie... mexe na maçaneta. E chora quando não consegue abrir.',
+    'A Banny mexe na maçaneta. E chora quando não consegue abrir.',
     'Eu programei o choro. Tenho quase certeza de que fui eu.'],
   ['Noite três. Achei a fita de manutenção do Boozoo.',
     'Tem uma voz nela. Repetindo um nome. Charles.',
-    'O Charles Brook era o nosso supervisor de computação. Ele sumiu em março.',
+    'O Charles Brook cuida dos computadores. Ele diz que o Boozoo chama o nome dele à noite.',
     'Se você vir o Boozoo sem rosto... esquece. Não tem como ele ficar sem rosto.',
     'O Bon chorou hoje no palco. Animatrônicos não choram. Não existe essa função.'],
   ['O homem de branco no salão não está no nosso inventário.',
     'Ninguém sabe quem colocou ele naquela mesa. Ele só fica sentado.',
     'Se a cadeira dele estiver vazia, levante o monitor. Não olhe para ele.',
     'E se as luzes apagarem e você vir alguém todo de preto... ele só observa.',
-    'Ele estava aqui quando a Rosemary sumiu. Ele sempre está.'],
+    'Ele estava aqui quando o Jack sumiu. Ele sempre está.'],
   ['Vou deixar esta fita gravando. Estou nos bastidores.',
     'O Bon saiu do palco sozinho. Ele está andando atrás de mim.',
     'Bon? Você não devia estar aqui. Volte para o palco.',
+    'Hoje é dia 30. Tem festa de aniversário amanhã cedo.',
     'Ele disse que vai me deixar bonita.',
     '#SNAP'],
   ['@Você ficou.', '@Eu posso te deixar bonito.', '@Igual a eles.'],
@@ -1380,7 +1383,7 @@ function updateTape(dt) {
   }
   const bonVoice = L[0] === '@';
   tp.line = bonVoice ? L.slice(1) : L;
-  tp.who = bonVoice ? '? ? ?' : 'FITA · S. WOODINGS';
+  tp.who = bonVoice ? '? ? ?' : 'FITA · S. WOODINGS · JUN. 1974';
   tp.t = 1.4 + tp.line.length * 0.055;
   AU.speak(tp.t - 0.7, bonVoice ? 0.55 : 1.3);
 }
@@ -1655,7 +1658,7 @@ function drawCorkboard(x, y) {
     if (IMG.face_charles) g.drawImage(IMG.face_charles, 8, 15, 28, 26);
     scratchBox(8, 15, 28, 26, 3);
     txt('CHARLES BROOK', w / 2, 50, 8, '#1a1a1a', 'center');
-    txt('MAR. 1985', w / 2, 57, 7, '#3a3a3a', 'center');
+    txt('JUL. 1974', w / 2, 57, 7, '#3a3a3a', 'center');
   });
   paper(x + 54, y + 12, 42, 56, 0.06, w => {
     txt('PROCURA-SE', w / 2, 11, 9, '#6a1a14', 'center');
@@ -1676,7 +1679,7 @@ function drawCorkboard(x, y) {
 function drawCalendar(x, y) {
   g.fillStyle = '#d8d0b8'; g.fillRect(x, y, 52, 62);
   g.fillStyle = '#8a1a14'; g.fillRect(x, y, 52, 14);
-  txt('OUT 1985', x + 26, y + 11, 9, '#f0e8d0', 'center');
+  txt('JUL 1974', x + 26, y + 11, 9, '#f0e8d0', 'center');
   for (let d = 0; d < 31; d++) {
     const cx = x + 4 + (d % 7) * 7, cy = y + 18 + Math.floor(d / 7) * 8;
     g.fillStyle = '#6a665a'; g.fillRect(cx, cy, 5, 6);
@@ -1859,18 +1862,26 @@ function roomStage() {
   // desativados, cabeça caída... até você ficar olhando demais
   const k = clamp((S.watchT - 6) / 4, 0, 1);
   const lights = [];
+  // palco próprio da Banny: tablado menor, cortina roxa e a placa com o nome dela
+  g.fillStyle = '#1a0c1e'; g.fillRect(36, 120, 152, 182);
+  for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#3a1a44' : '#2c1236'; g.fillRect(36 + k * 19, 120, 19, 182); }
+  g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(36, 120, 152, 182);
+  quad([[28, 300], [196, 300], [204, 316], [20, 316]], '#4a3420');
+  g.fillStyle = '#2a1c10'; g.fillRect(20, 316, 184, 14);
+  g.fillStyle = '#d8c8e0'; g.fillRect(74, 104, 76, 16);
+  txt('BANNY', 112, 117, 12, '#5a1a6a', 'center');
   animsAt('STAGE').forEach(a => {
     if (a.id === 'bon') {
-      drawAnim('bon', 300, 292, 196, { tilt: lerp(0.22, 0, k), nod: lerp(1.3, 0, k), turn: lerp(0.45, 0, k), dark: 0.15, eyes: k > 0.85 ? 'glow' : 'off' });
-      lights.push({ x: 300, y: 180, r: 135, a: flick(0.15) ? 0.92 : 0.35, sy: 1.5 });
+      drawAnim('bon', 285, 292, 196, { tilt: lerp(0.22, 0, k), nod: lerp(1.3, 0, k), turn: lerp(0.45, 0, k), dark: 0.15, eyes: k > 0.85 ? 'glow' : 'off' });
+      lights.push({ x: 285, y: 180, r: 135, a: flick(0.15) ? 0.92 : 0.35, sy: 1.5 });
     }
-    if (a.id === 'suzie') {
-      drawAnim('suzie', 470, 292, 180, { tilt: -0.24, nod: 1.3, turn: -0.35, dark: 0.15, eyes: 'off' });
-      lights.push({ x: 470, y: 185, r: 125, a: flick(0.2) ? 0.88 : 0.3, sy: 1.5 });
+    if (a.id === 'suzie') {   // Banny no palco dela, separado, à esquerda
+      drawAnim('suzie', 112, 300, 170, { tilt: -0.2, nod: 1.2, turn: 0.3, dark: 0.2, eyes: 'off' });
+      lights.push({ x: 112, y: 210, r: 105, a: flick(0.2) ? 0.85 : 0.3, sy: 1.5, col: 'rgba(90,40,90,0.2)' });
     }
     if (a.id === 'sha') {
-      drawAnim('sha', 386, 296, 186, { tilt: 0.12, nod: 1.1, turn: 0.2, dark: 0.2, eyes: k > 0.9 ? 'glow' : 'off' });
-      lights.push({ x: 386, y: 190, r: 120, a: flick(0.12) ? 0.85 : 0.3, sy: 1.5 });
+      drawAnim('sha', 392, 296, 186, { tilt: 0.12, nod: 1.1, turn: 0.2, dark: 0.2, eyes: k > 0.9 ? 'glow' : 'off' });
+      lights.push({ x: 392, y: 190, r: 120, a: flick(0.12) ? 0.85 : 0.3, sy: 1.5 });
     }
   });
   partyTable(140, 324, 150); partyTable(620, 324, 150);
@@ -2408,7 +2419,7 @@ function drawCamUI() {
   osd(`CAM ${String(cam).padStart(2, '0')}`, 26, 60, 22);
   osd(CAM_NAMES[cam], 26, 78, 16, 'left', '#dcd8c8');
   if (blink) { fillEll('#e8180c', W - 176, 29, 5, 5); osd('REC', W - 166, 36, 22); }
-  osd(`OCT. 14 1985   ${clockStr()}   SP`, 26, H - 70, 16);
+  osd(`${tapeDate()}   ${clockStr()}   SP`, 26, H - 70, 16);
   drawMap();
 }
 
@@ -2494,7 +2505,7 @@ function drawSubs() {
   const tp = S.tape;
   if (tp.on && tp.line) {
     g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(110, 66, 420, 50);
-    txt(tp.who, 118, 78, 12, tp.who === 'FITA · S. WOODINGS' ? '#c8b84a' : '#c83a2a');
+    txt(tp.who, 118, 78, 12, tp.who.startsWith('FITA') ? '#c8b84a' : '#c83a2a');
     txt('[M] parar fita', 522, 78, 11, '#77735f', 'right');
     wrapText(tp.line, W / 2, 94, 400, 16, '#ece8d4', 1);
   }
@@ -2507,7 +2518,7 @@ function drawHUD() {
   osd(`NOITE ${S.night}`, W - 24, 58, 18, 'right', '#dcd8c8');
   txt('CYBERFUN TECH · SEG-73', W / 2, 20, 13, 'rgba(216,212,192,0.55)', 'center');
   if (mode === 'play') drawPauseBtn();
-  if (!camUp()) osd(`OCT. 14 1985   ${clockStr()}`, 20, 26, 15, 'left', 'rgba(244,242,234,0.75)');
+  if (!camUp()) osd(`${tapeDate()}   ${clockStr()}`, 20, 26, 15, 'left', 'rgba(244,242,234,0.75)');
   drawSubs();
   if (!S.po) drawBattery(20, camUp() ? H - 58 : H - 52);
   else txt('SEM ENERGIA', 20, H - 30, 24, Math.floor(performance.now() / 500) % 2 ? '#ff2a1a' : '#3a0a08');
@@ -2541,6 +2552,7 @@ function drawMenu() {
   txt('CAM EXT  ·  ESTACIONAMENTO', W - 24, H - 18, 15, '#a8a490', 'right');
   txt("BON'S BURGERS", 34, 92, 56, '#e8e0c8');
   txt('TURNO DA NOITE', 36, 122, 28, '#a83a2a');
+  txt('BRIGHTON, MICHIGAN · JULHO DE 1974', 36, 142, 12, '#77735f');
   const saved = store.get('bonNight', 1);
   // o Bon parado no estacionamento, olhando você escolher
   const tb = performance.now() / 1000;
@@ -2640,6 +2652,7 @@ function drawIntro() {
   const a = clamp(Math.min(modeT, 4.5 - modeT), 0, 1);
   txt('12:00 AM', W / 2, H / 2 - 20, 48, '#ece8d4', 'center', a);
   txt(`NOITE ${S.night}  ·  ${DIFFS[CFG.diff].name}`, W / 2, H / 2 + 16, 30, '#a83a2a', 'center', a);
+  txt(`${tapeDate()}  ·  RICHIE, ZELADOR DO TURNO DA NOITE`, W / 2, H / 2 - 66, 13, '#77735f', 'center', a);
   wrapText(NIGHT_LINES[Math.min(S.night, 5)], W / 2, H / 2 + 60, 460, 18, '#a8a490', a);
 }
 
@@ -2712,14 +2725,14 @@ function drawWin() {
   txt('6', W / 2 - 40, H / 2 + 66 - k * 60, 64, '#ece8d4', 'center');
   g.restore();
   txt('AM', W / 2 + 30, H / 2 + 6, 64, '#ece8d4', 'center');
-  if (modeT > 3) txt(S.night >= 5 ? 'Você sobreviveu às 5 noites. A fita acabou.' : `Você sobreviveu à noite ${S.night}.`, W / 2, H / 2 + 60, 22, '#a8a490', 'center');
+  if (modeT > 3) txt(S.night >= 5 ? '20 de julho de 1974. A Bon\'s Burgers fecha as portas. A fita acabou.' : `Você sobreviveu à noite ${S.night}.`, W / 2, H / 2 + 60, 22, '#a8a490', 'center');
   if (modeT > 4.5 && Math.floor(performance.now() / 600) % 2) txt('[ clique para continuar ]', W / 2, H - 40, 18, '#a8a490', 'center');
 }
 
 const CRASH_LINES = [
   'bonsburgers.exe', '',
   'Ocorreu um erro fatal ao ler a fita.',
-  'EXCEÇÃO 0x0000BB74 no endereço 0x00001985', '',
+  'EXCEÇÃO 0x0000BB74 no endereço 0x00001974', '',
   'MEMÓRIA CORROMPIDA: setor 02 "DINING AREA"',
   '> a cadeira dele está vazia',
   '> a cadeira dele está vazia',

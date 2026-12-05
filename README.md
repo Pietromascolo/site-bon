@@ -28,13 +28,16 @@ python3 tools/build_assets.py      # requer Pillow
 | Pausar / menu do jogo | botão **II MENU** no topo da tela | ESC / P |
 | Volume (fica salvo) | **Configurações** (geral, efeitos, ambiente, fitas, chuvisco) | - / + (geral) |
 
+## História
+Você é o **Richie**, zelador do turno da noite da Bon's Burgers (8262 Cross St., Brighton, Michigan). O restaurante não tem guarda noturno. As 5 noites vão de **15 a 19 de julho de 1974**; no dia 20 a Bon's Burgers fecha. Na mesa ficaram as fitas da engenheira **Susan Woodings**, gravadas em junho, antes de ela sumir no backstage no dia 30. Baseado na série The Walten Files (Martin Walls), conforme o wiki: https://thewaltenfiles.wiki.gg/
+
 ## Animatrônicos
-Como no FNAF, **todos começam no palco** (CAM 01, Showstoppers Stage) e andam sala por sala até as portas. Na câmera eles ficam **parados, no escuro**; quando você fica olhando demais, os olhos acendem. Se um deles se mexe enquanto você olha, a câmera corta.
+Como na série, **Bon e Sha ficam no palco principal** e **Banny no palco dela, do lado** (CAM 01, Showstoppers Stage); o **Boozoo** tem o palco próprio na Game Zone. Eles andam sala por sala até as portas. Na câmera eles ficam **parados, no escuro**; quando você fica olhando demais, os olhos acendem. Se um deles se mexe enquanto você olha, a câmera corta.
 
 | Quem | Caminho | Porta |
 |---|---|---|
 | Bon | Palco → Backstage → Employees Only → Hallway B | esquerda |
-| Suzie | Palco → Dining Area → Kitchen → Hallway B | esquerda |
+| Banny | Palco dela (ao lado do principal) → Dining Area → Kitchen → Hallway B | esquerda |
 | Sha | Palco → Dining Area → Restrooms → Hallway A | direita (e demora a ir embora) |
 | Boozoo (Charles) | Game Zone, como o Foxy: não deixe ele sair | esquerda |
 
@@ -66,7 +69,7 @@ Fotos novas: CAM 02 salão de festas, CAM 04 vestiário (locker room), CAM 05 es
 | 09 Hallway B (porta esq.) | 10 Hallway A (porta dir.) | 11 Game Zone / Poker Maze | 12 Generator Room |
 | 13 Kitchen | 14 Restrooms | 15 Back Alley | 16 Entrance / Parking |
 
-Rotas: **Bon** Stage → Backstage → Staff Only → Hallway B · **Suzie** Stage → Bunny Smiles → Computer & Technicals → Lobby → Hallway A · **Sha** Kitchen → Restrooms → Hallway A · **Boozoo** Game Zone → Hallway B (correndo).
+Rotas: veja a tabela em **Animatrônicos**.
 
 ## Visual
 Sete câmeras (Dining, Backstage, Employees Only, Felix's Office, Computer & Technicals, Generator e Back Alley) usam **fotos reais de licença livre** (CC0 / domínio público) como fundo. Créditos em `CREDITS.md`. O Bon espera no estacionamento do menu, e a cabeça dele fica em cima do monitor da sala de segurança.
@@ -91,13 +94,13 @@ Baseada na arte **Sala de Segurança do Bons Burger** (`assets/office_room.jpg`,
 - Ventilador girando, caneca, telefone, gravador de rolo com as fitas da engenheira **Susan Woodings** (uma por noite, com legenda) e uma câmera no teto que às vezes vira para você.
 
 ## Personagens
-- **Bon**: Stage → Dining → Hallway B → porta esquerda. Congela enquanto você o observa, levanta a cabeça no palco se você ficar olhando e chora quando para na sua porta. Quando a energia acaba, é ele quem aparece.
-- **Suzie (Banny)**: Stage → Dining → Lobby → Hallway A → porta direita. Na porta fechada, força a maçaneta e desiste chorando.
-- **Sha**: Cozinha → Restrooms (brincando de esconde-esconde numa cabine) → Hallway A → porta direita. Ela **demora a sair**: só vai embora depois de 22 a 40 s de porta fechada, enquanto a energia escorre. Na CAM 05 ela fica colada na lente, encarando.
-- **Boozoo (Charles Brook)**: o mágico de cartola, no palco dele (CAM 03). Quanto mais perto de sair, mais o rosto some num rabisco. Avança com o monitor abaixado e corre pelo Hallway B. Feche a porta esquerda. Cada batida custa energia.
+- **Bon**: Palco → Backstage → Employees Only → Hallway B → porta esquerda. Congela enquanto você o observa, levanta a cabeça no palco se você ficar olhando e chora quando para na sua porta. Quando a energia acaba, é ele quem aparece.
+- **Banny** (com a Susan Woodings dentro): palco dela → Dining → Kitchen → Hallway B → porta esquerda. Na porta fechada, força a maçaneta e desiste chorando.
+- **Sha**: Palco → Dining → Restrooms (escondida numa cabine) → Hallway A → porta direita. Ela **demora a sair**: só vai embora depois de 22 a 40 s de porta fechada, enquanto a energia escorre. Na porta, aparece colada na lente da CAM 10 (Hallway A), encarando.
+- **Boozoo (Charles Brook)**: o mágico de cartola, no palco dele (CAM 11, Game Zone). Quanto mais perto de sair, mais o rosto some num rabisco. Avança com o monitor abaixado e corre pelo Hallway B. Feche a porta esquerda. Cada batida custa energia.
 - **Gbon Man**: sentado, inerte, no salão escuro. Se a cadeira dele estiver vazia, ele está no escritório. Levante o monitor em menos de 2 s.
 - **Shadow**: easter egg quase imperceptível, no fundo dos corredores ou grudado no teto. Não mata, mas drena energia e distorce o sinal.
-- **Billy e Rocket**: largados no backstage. O Rocket nunca está na mesma posição.
+- **Rocket**: o boneco de coelho cinza que o Felix escondeu no backstage.
 
 ## Depuração
 `?debug` libera as teclas: `F` Gbon no escritório · `G` Shadow · `O` energia em 3% · `T` +1 hora · `C` Charles sai · `H` Sha na porta.

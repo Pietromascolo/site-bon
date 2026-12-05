@@ -1,0 +1,11 @@
+# Créditos das fotos de fundo
+
+Fotos reais usadas como fundo das câmeras. Todas são **CC0** ou **domínio público (PDM)**, encontradas pelo Openverse. Foram recortadas, redimensionadas e recebem filtro de fita no jogo.
+
+- `assets/bg_staff.jpg`: "Locker rooms" — PDomainPhotos — CC0 — https://www.flickr.com/photos/135941784@N04/25091413923
+- `assets/bg_generator.jpg`: "Our boiler room, 2014 11 16 (2)" — booledozer — CC0 — https://www.flickr.com/photos/55289779@N00/15813337215
+- `assets/bg_offices.jpg`: "Storage Room" — public.resource.org — CC0 — https://www.flickr.com/photos/8212496@N06/5687490542
+- `assets/bg_backstage.jpg`: "Indiana Military Museum Storage Room" — Gary Lee Todd, Ph.D. — PDM — https://www.flickr.com/photos/101561334@N08/54667672829
+- `assets/bg_alley.jpg`: "Urban Alley Night, Tokyo, Japan" — autor desconhecido — CC0 — https://www.rawpixel.com/image/5939945/urban-alley-night-tokyo-japan
+- `assets/bg_dining.jpg`: "Free old school diner booth" — autor desconhecido — CC0 — https://www.rawpixel.com/image/5926160/photo-image-public-domain-living-room
+- `assets/bg_cyber.jpg`: "Nurse's Office, Log Cabin Association Elementary School, Barkers Creek, NC" — w_lemay — CC0 — https://www.flickr.com/photos/59081381@N03/39684151113

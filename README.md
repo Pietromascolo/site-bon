@@ -25,7 +25,10 @@ python3 tools/build_assets.py      # requer Pillow
 | Luz esq. / dir. | botão branco | A / D |
 | Câmeras | clicar na sala na planta | 1–9, 0 (=10), ↑ ↓ |
 | Parar a fita da Susan | clicar no gravador da mesa | M |
-| Volume (fica salvo) | ◀ ▶ no menu | - / + |
+| Volume (fica salvo) | menu **SOM** (geral, efeitos, ambiente, fitas, chuvisco) | - / + (geral) |
+
+## Noites
+São **5 noites**, cada uma mais difícil. Na 5ª, a fita acaba.
 
 ## Câmeras (planta: `construcao.png`)
 | | | | |
@@ -38,6 +41,8 @@ python3 tools/build_assets.py      # requer Pillow
 Rotas: **Bon** Stage → Backstage → Staff Only → Hallway B · **Suzie** Stage → Bunny Smiles → Computer & Technicals → Lobby → Hallway A · **Sha** Kitchen → Restrooms → Hallway A · **Boozoo** Game Zone → Hallway B (correndo).
 
 ## Visual
+Sete câmeras (Dining, Backstage, Employees Only, Felix's Office, Computer & Technicals, Generator e Back Alley) usam **fotos reais de licença livre** (CC0 / domínio público) como fundo. Créditos em `CREDITS.md`. O Bon espera no estacionamento do menu, e a cabeça dele fica em cima do monitor da sala de segurança.
+
 Fita de camcorder dos anos 80, no espírito de *The Walten Files*: cor quente e saturada, pretos leitosos, croma escorrendo, pouco chuvisco (ele só aparece em momentos de susto) e um zoom que "respira". As salas são visíveis de propósito: o medo vem do que está nelas.
 
 Os animatrônicos balançam devagar, às vezes estão de costas e **viram a cabeça para a lente** quando você abre a câmera, e se você ficar olhando demais **eles olham de volta** com olhos humanos.

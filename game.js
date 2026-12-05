@@ -1418,6 +1418,9 @@ function debugScene() {
   if (sc === 'luzR') { S.lights.R = true; S.pan = OW - W; }
   if (sc === 'luzL') { anim('bon').loc = 'LDOOR'; S.lights.L = true; S.pan = 0; }
   if (sc === 'gbon') { spawnGbon(); S.gb.hold = true; }
+  if (/[?&]fecha/.test(location.search)) { S.doors.L = true; S.doorA.L = 0.6; }
+  const pn = /[?&]pan=(\d+)/.exec(location.search);
+  if (pn) S.pan = +pn[1];
   if (sc === 'office' && /[?&]odd/.test(location.search)) S.odd = { office: true, t: 1, dur: 999, cam: -1, type: 'office' };
   if (sc === 'low') S.power = 20;
   const ch = /[?&]ch=(\d)/.exec(location.search);
@@ -1525,9 +1528,15 @@ function drawEndo(x, y, s, seed) {
 /* =====================================================================
    ESCRITÓRIO (sala de segurança)
    ===================================================================== */
-const DOOR = { L: { x: 28 }, R: { x: 752 }, w: 120, y0: 50, y1: 292 };
-const BTN = { L: { door: [177, 165], light: [177, 222] }, R: { door: [723, 165], light: [723, 222] } };
-const WIN = { L: 205, R: 600, w: 95, y0: 72, y1: 196 };
+// sala em perspectiva: parede do fundo [200..700 x 40..270], paredes laterais com as portas
+const BACK = { x0: 200, x1: 700, y0: 40, y1: 270 };
+// ponto na parede lateral: x (0..200 à esquerda, 700..900 à direita), f = 0 (teto) .. 1 (chão)
+function sideY(x, f) { const k = x < 450 ? x / 200 : (900 - x) / 200; const yt = 40 * k, yb = 360 - 90 * k; return yt + (yb - yt) * f; }
+const DQ = {};                      // contorno de cada porta na parede lateral
+[['L', 30, 165], ['R', 870, 735]].forEach(([s, xa, xb]) => { DQ[s] = [[xa, sideY(xa, 0.15)], [xb, sideY(xb, 0.15)], [xb, sideY(xb, 1) - 2], [xa, sideY(xa, 1) - 2]]; });
+const DOOR = { L: { x: 37, cx: 97 }, R: { x: 743, cx: 803 }, w: 120, y0: 60, y1: 316 };
+const BTN = { L: { door: [184, 165], light: [184, 222] }, R: { door: [716, 165], light: [716, 222] } };
+const WIN = { L: 220, R: 596, w: 84, y0: 70, y1: 154 };   // escotilhas redondas
 const REC = { x: 556, y: 262, w: 86, h: 36 };      // gravador de rolo (na mesa)
 
 // banco de monitores na mesa: câmeras "ao vivo" em miniatura
@@ -1553,44 +1562,58 @@ function drawOffice() {
   g.save();
   g.translate(-p, Math.sin(t * 0.9) * 1.2);               // respiração
 
-  // teto rebaixado de placas (uma faltando), parede de confete, lambri de madeira
-  g.fillStyle = '#b8b2a0'; g.fillRect(0, 0, OW, 22);
-  g.fillStyle = '#6a665a'; for (let x = 0; x < OW; x += 60) g.fillRect(x, 0, 2, 22);
-  g.fillRect(0, 10, OW, 1);
-  g.fillStyle = '#050403'; g.fillRect(722, 0, 58, 10);                            // placa faltando: só breu lá em cima
-  if (S.odd && S.odd.office && S.odd.t < 3) glints(744, 5, 756, 5, 1.4, 0.8);
-  wallFill(0, 22, OW, 214, 40);
-  g.fillStyle = 'rgba(40,90,100,0.18)'; g.fillRect(0, 22, OW, 214);
-  g.fillStyle = '#4a2c16'; g.fillRect(0, 236, OW, 56);
-  g.fillStyle = 'rgba(0,0,0,0.3)'; for (let x = 0; x < OW; x += 26) g.fillRect(x, 238, 2, 54);
-  g.fillStyle = '#7a1a14'; g.fillRect(0, 232, OW, 6);
-  g.fillStyle = '#2a1408'; g.fillRect(0, 288, OW, 4);
+  // teto de madeira escura com vigas indo para o fundo
+  quad([[0, 0], [OW, 0], [BACK.x1, BACK.y0], [BACK.x0, BACK.y0]], '#18120c');
+  g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 3;
+  for (let k = 0; k <= 8; k++) { g.beginPath(); g.moveTo(k * OW / 8, 0); g.lineTo(BACK.x0 + k * (BACK.x1 - BACK.x0) / 8, BACK.y0); g.stroke(); }
+  if (S.odd && S.odd.office && S.odd.t < 3) glints(150, 12, 162, 13, 1.4, 0.8);            // algo no canto do teto
+  // parede do fundo: azul da Bon's Burgers com estrelas, faixa xadrez, lambri de madeira
+  const bw = BACK.x1 - BACK.x0;
+  g.fillStyle = '#2b5272'; g.fillRect(BACK.x0, BACK.y0, bw, 156);
+  stars(BACK.x0, BACK.y0 + 4, BACK.x1, BACK.y0 + 150, 26, 12, 0.55);
+  for (let x = BACK.x0, k = 0; x < BACK.x1; x += 7, k++) for (let j = 0; j < 2; j++) { g.fillStyle = (k + j) % 2 ? '#e8e2d0' : '#141414'; g.fillRect(x, 196 + j * 5, 7, 5); }
+  g.fillStyle = '#4a2a14'; g.fillRect(BACK.x0, 206, bw, 64);
+  g.fillStyle = 'rgba(0,0,0,0.32)'; for (let x = BACK.x0; x < BACK.x1; x += 24) g.fillRect(x, 208, 2, 62);
+  g.fillStyle = '#8a1a14'; g.fillRect(BACK.x0, 204, bw, 4);
+  // paredes laterais com as mesmas faixas, em perspectiva
+  [[0, 200], [OW, 700]].forEach(([xo, xi]) => {
+    const band = (f0, f1, col) => quad([[xo, sideY(xo, f0)], [xi, sideY(xi, f0)], [xi, sideY(xi, f1)], [xo, sideY(xo, f1)]], col);
+    band(0, 0.678, '#244a68'); band(0.678, 0.722, '#1a1a1a'); band(0.705, 0.722, '#8a1a14'); band(0.722, 1, '#3e2210');
+    const gr = g.createLinearGradient(xo, 0, xi, 0);
+    gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0.1)');
+    quad([[xo, 0], [xi, BACK.y0], [xi, BACK.y1], [xo, H]], gr);
+  });
+  g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(BACK.x0, BACK.y0); g.lineTo(BACK.x0, BACK.y1); g.moveTo(BACK.x1, BACK.y0); g.lineTo(BACK.x1, BACK.y1); g.stroke();
   const r = mulberry(5);
-  g.strokeStyle = 'rgba(30,15,8,0.45)'; g.lineWidth = 2;
-  for (let i = 0; i < 40; i++) { const x = r() * OW, y = 22 + r() * 100; g.beginPath(); g.moveTo(x, y); g.lineTo(x + r() * 2, y + 30 + r() * 120); g.stroke(); }
-  g.strokeStyle = '#15120f'; g.lineWidth = 5;
-  g.beginPath(); g.moveTo(0, 30); g.lineTo(OW, 30); g.stroke();
-  g.fillStyle = '#0d0c0a'; g.fillRect(0, 292, OW, H - 292);
-  g.save(); g.beginPath(); g.rect(0, 292, OW, H - 292); g.clip();
-  checkerFloor(450, 200, 560, 50, '#77705f', '#141210', 10);
+  g.strokeStyle = 'rgba(30,15,8,0.4)'; g.lineWidth = 2;                       // infiltração escorrendo
+  for (let i = 0; i < 22; i++) { const x = BACK.x0 + r() * bw, y = BACK.y0 + r() * 60; g.beginPath(); g.moveTo(x, y); g.lineTo(x + r() * 2, y + 20 + r() * 90); g.stroke(); }
+  // chão xadrez em perspectiva
+  g.save(); g.beginPath(); g.moveTo(0, H); g.lineTo(BACK.x0, BACK.y1); g.lineTo(BACK.x1, BACK.y1); g.lineTo(OW, H); g.closePath(); g.clip();
+  g.fillStyle = '#121010'; g.fillRect(0, BACK.y1, OW, H);
+  checkerFloor(450, 170, 560, 62, '#8a8470', '#141210', 12);
   g.restore();
+  // lâmpada pendurada balançando no meio da sala
+  const sw = Math.sin(t * 0.8) * 16 + Math.sin(t * 2.3) * 3;
+  const bulbOn = !off && flick(S.flick > 0 ? 0.5 : 0.04);
+  g.strokeStyle = '#050505'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(450, 0); g.lineTo(450 + sw, 52); g.stroke();
+  quad([[440 + sw, 52], [460 + sw, 52], [466 + sw, 62], [434 + sw, 62]], '#2a2a26');
+  fillEll(bulbOn ? '#fff2c0' : '#3a3628', 450 + sw, 66, 5, 6);
 
-  drawCorkboard(318, 56);
-  g.fillStyle = '#1a1612'; g.fillRect(426, 50, 108, 146);
+  drawCorkboard(318, 70);
+  g.fillStyle = '#1a1612'; g.fillRect(428, 70, 108, 132);
   const hal = S.hal.type;
-  if (hal === 'poster' && IMG.js_bon) g.drawImage(IMG.js_bon, 430, 54, 100, 138);
-  else if (IMG.poster_logo) g.drawImage(IMG.poster_logo, 430, 54, 100, 138);
-  if (IMG.drawing_scream) { g.save(); g.translate(540, 58); g.rotate(-0.05); g.drawImage(IMG.drawing_scream, 0, 0, 48, 84); g.restore(); }
-  drawClock(575, 40);
-  drawCalendar(540, 146);
+  if (hal === 'poster' && IMG.js_bon) g.drawImage(IMG.js_bon, 432, 74, 100, 124);
+  else if (IMG.poster_logo) g.drawImage(IMG.poster_logo, 432, 74, 100, 124);
+  if (IMG.drawing_scream) { g.save(); g.translate(544, 64); g.rotate(-0.05); g.drawImage(IMG.drawing_scream, 0, 0, 42, 70); g.restore(); }
+  drawClock(300, 178);
+  drawCalendar(542, 138);
+  crayonSheet(206, 172, 34, 30, 9, -0.1);
+  crayonSheet(640, 170, 36, 32, 4, 0.12);
   drawSecCam(842, 26, t);
   if (hal === 'text') txt('ELE VAI TE DEIXAR BONITO', 450, 150, 34, 'rgba(170,20,15,0.9)', 'center');
-  else txt('ELE AINDA ESTÁ AQUI', 450, 222, 13, 'rgba(110,20,15,0.6)', 'center');
-
-  // lâmpada fluorescente falhando
-  const tubeOn = !off && flick(S.flick > 0 ? 0.5 : 0.035);
-  g.fillStyle = '#1e1c18'; g.fillRect(386, 6, 128, 12);
-  g.fillStyle = tubeOn ? '#e4e6d8' : '#2a2a26'; g.fillRect(392, 10, 116, 5);
+  else txt('ELE AINDA ESTÁ AQUI', 450, 234, 13, 'rgba(150,30,20,0.65)', 'center');
+  const tubeOn = bulbOn;
 
   ['L', 'R'].forEach(drawWindow);
   ['L', 'R'].forEach(drawDoorway);
@@ -1598,20 +1621,20 @@ function drawOffice() {
   g.save(); g.translate(dx, 0); drawDesk(off); g.restore();
 
   const lights = [];
-  if (tubeOn) lights.push({ x: 450, y: 110, r: 300, a: S.flick > 0 ? 0.5 : 0.86, sy: 1.0, col: 'rgba(40,48,40,0.25)' });
+  if (tubeOn) lights.push({ x: 450 + sw * 2.4, y: 150, r: 320, a: S.flick > 0 ? 0.5 : 0.88, sy: 1.0, col: 'rgba(70,50,20,0.25)' });
   if (!off) BANK.forEach((_, i) => lights.push({ x: 266 + i * 112 + dx, y: 232, r: 85, a: 0.65, col: 'rgba(40,70,60,0.35)' }));
   ['L', 'R'].forEach(s => {
     if (!S.lights[s] || off) return;
-    lights.push({ x: DOOR[s].x + 60, y: 200, r: 150, a: 0.95, sy: 1.4 });
-    lights.push({ x: WIN[s] + WIN.w / 2, y: 134, r: 90, a: 0.8 });
+    lights.push({ x: DOOR[s].cx, y: 210, r: 150, a: 0.95, sy: 1.4 });
+    lights.push({ x: WIN[s] + WIN.w / 2, y: 112, r: 80, a: 0.8 });
   });
   lighting(off ? (S.po.ph === 3 ? 0.995 : 0.96) : 0.9, off ? [] : lights);
 
   // olhos que brilham no escuro, mesmo sem luz
   const sha = anim('sha');
   if (!off && sha.loc === 'RDOOR' && !S.lights.R && S.doorA.R < 0.6 && Math.sin(S.time * 0.9) > 0.2)
-    glints(DOOR.R.x + 50, 98, DOOR.R.x + 61, 98, 1.6, 0.55);
-  if (S.peek) { const x0 = DOOR[S.peek.side].x; glints(x0 + 50, 118, x0 + 66, 115, 2.2, 0.8); }
+    glints(DOOR.R.cx - 8, 112, DOOR.R.cx + 3, 112, 1.6, 0.55);
+  if (S.peek) { const cx = DOOR[S.peek.side].cx; glints(cx - 10, 128, cx + 6, 125, 2.2, 0.8); }
   if (off && S.po.ph === 2 && flick(0.12)) glints(80, 104, 100, 104, 3.2, 0.4 + S.po.eye * 0.6, '#fff2b0', 18);
   g.restore();
 
@@ -1707,8 +1730,10 @@ function drawClock(cx, cy) {
 // janelas ao lado das portas: com luz, mostram quem vem pelo corredor
 function drawWindow(side) {
   const x0 = WIN[side], w = WIN.w, y0 = WIN.y0, y1 = WIN.y1, lit = S.lights[side] && !S.po && flick(0.05);
-  g.fillStyle = '#6a4c26'; g.fillRect(x0 - 6, y0 - 6, w + 12, y1 - y0 + 12);
-  g.save(); g.beginPath(); g.rect(x0, y0, w, y1 - y0); g.clip();
+  const cx = x0 + w / 2, cy = (y0 + y1) / 2, rr = w / 2;
+  fillEll('#8a6a2a', cx, cy, rr + 8, rr + 8); fillEll('#5a4418', cx, cy, rr + 4, rr + 4);   // aro de latão
+  for (let k = 0; k < 8; k++) { const an = k * 0.785; fillEll('#c8a050', cx + Math.cos(an) * (rr + 6), cy + Math.sin(an) * (rr + 6), 1.6, 1.6); }
+  g.save(); g.beginPath(); g.arc(cx, cy, rr, 0, 6.283); g.clip();
   g.fillStyle = '#020303'; g.fillRect(x0, y0, w, y1 - y0);
   if (lit) {
     if (IMG.hall) {
@@ -1725,44 +1750,49 @@ function drawWindow(side) {
   gr.addColorStop(0, 'rgba(255,255,255,0.07)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0.04)');
   g.fillStyle = gr; g.fillRect(x0, y0, w, y1 - y0);
   g.restore();
-  g.strokeStyle = '#4a3418'; g.lineWidth = 3;
-  g.beginPath(); g.moveTo(x0 + w / 2, y0); g.lineTo(x0 + w / 2, y1); g.moveTo(x0, (y0 + y1) / 2); g.lineTo(x0 + w, (y0 + y1) / 2); g.stroke();
 }
 
 function drawDoorway(side) {
-  const x0 = DOOR[side].x, w = DOOR.w, y0 = DOOR.y0, y1 = DOOR.y1;
-  g.fillStyle = '#6a4c26'; g.fillRect(x0 - 10, y0 - 10, w + 20, y1 - y0 + 10);
-  g.fillStyle = '#8a6a3a'; g.fillRect(x0 - 10, y0 - 10, w + 20, 4);
+  const q = DQ[side], cx = DOOR[side].cx, y0 = DOOR.y0, y1 = DOOR.y1;
+  const path = () => { g.beginPath(); q.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+  // batente vermelho grosso
+  g.save(); path(); g.lineWidth = 16; g.strokeStyle = '#6a140e'; g.stroke(); g.lineWidth = 3; g.strokeStyle = '#2a0805'; g.stroke(); g.restore();
+  // placa em cima da porta
+  const sy = Math.min(q[0][1], q[1][1]) - 24;
+  g.fillStyle = '#1a1612'; g.fillRect(cx - 40, sy, 80, 16);
+  txt(side === 'L' ? '◀ HALLWAY B' : 'HALLWAY A ▶', cx, sy + 12, 10, flick(0.03) ? '#d84a3a' : '#5a1a14', 'center');
   const lit = S.lights[side] && !S.po && flick(0.05);
-  g.save(); g.beginPath(); g.rect(x0, y0, w, y1 - y0); g.clip();
-  g.fillStyle = '#030303'; g.fillRect(x0, y0, w, y1 - y0);
+  g.save(); path(); g.clip();
+  g.fillStyle = '#030303'; g.fillRect(cx - 90, 0, 180, H);
   if (lit) {
-    const gr = g.createRadialGradient(x0 + w / 2, y1, 10, x0 + w / 2, y1 - 80, 220);
+    const gr = g.createRadialGradient(cx, y1, 10, cx, y1 - 80, 220);
     gr.addColorStop(0, '#6d6248'); gr.addColorStop(1, '#0c0a07');
-    g.fillStyle = gr; g.fillRect(x0, y0, w, y1 - y0);
-    g.save(); g.beginPath(); g.rect(x0, y1 - 40, w, 40); g.clip();
-    checkerFloor(x0 + w / 2, y1 - 60, y1 + 30, 30, '#5a5444', '#16130f', 8);
+    g.fillStyle = gr; g.fillRect(cx - 90, 0, 180, H);
+    g.save(); g.beginPath(); g.rect(cx - 90, y1 - 50, 180, 70); g.clip();
+    checkerFloor(cx, y1 - 70, y1 + 40, 30, '#5a5444', '#16130f', 8);
     g.restore();
     const who = S.anims.find(a => a.loc === doorOf(side));
     const tw = Math.sin(S.time * 5) > 0.95 ? rand(-0.08, 0.08) : 0;
-    if (who && who.id === 'bon') drawAnim('bon', x0 + 62, y1 + 6, 250, { dark: 0.3, eyes: 'human', look: [0, 0.2], tilt: who.tilt - 0.1, nod: 0.6, jitter: tw });
-    if (who && who.id === 'suzie') drawAnim('suzie', x0 + 58, y1 + 4, 232, { dark: 0.3, eyes: 'human', tilt: 0.28, nod: 1, jitter: tw });
+    if (who && who.id === 'bon') drawAnim('bon', cx, y1 + 6, 250, { dark: 0.3, eyes: 'human', look: [0, 0.2], tilt: who.tilt - 0.1, nod: 0.6, jitter: tw });
+    if (who && who.id === 'suzie') drawAnim('suzie', cx - 4, y1 + 4, 232, { dark: 0.3, eyes: 'human', tilt: 0.28, nod: 1, jitter: tw });
     // Sha: só a silhueta contra a luz, encarando
-    if (who && who.id === 'sha') drawAnim('sha', x0 + 58, y1 + 4, 236, { dark: 0.9, eyes: 'glow', jitter: tw });
+    if (who && who.id === 'sha') drawAnim('sha', cx - 4, y1 + 4, 236, { dark: 0.9, eyes: 'glow', jitter: tw });
   }
-  g.restore();
+  // persiana de aço descendo, acompanhando a perspectiva
   const a = S.doorA[side];
   if (a > 0) {
-    const h = (y1 - y0) * a;
-    g.fillStyle = '#4a4a46'; g.fillRect(x0, y0, w, h);
+    const yl = q[0][1] + (q[3][1] - q[0][1]) * a, yr = q[1][1] + (q[2][1] - q[1][1]) * a;
+    quad([q[0], q[1], [q[1][0], yr], [q[0][0], yl]], '#4a4a46');
     g.strokeStyle = '#2c2c29'; g.lineWidth = 2;
-    for (let y = y0 + 10; y < y0 + h; y += 14) { g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); }
-    for (let k = 0; k < 8; k++) {
-      const bx = x0 + k * 15;
-      quad([[bx, y0 + h - 12], [bx + 15, y0 + h - 12], [bx + 9, y0 + h], [bx - 6, y0 + h]], k % 2 ? '#1a1a18' : '#8a7420');
+    for (let f = 0.06; f < a; f += 0.06) {
+      g.beginPath(); g.moveTo(q[0][0], q[0][1] + (q[3][1] - q[0][1]) * f); g.lineTo(q[1][0], q[1][1] + (q[2][1] - q[1][1]) * f); g.stroke();
     }
-    grime(side === 'L' ? 91 : 92, 14, w / 2, h / 2, x0 + w / 2, y0 + h / 2);
+    for (let k = 0; k < 8; k++) {
+      const u0 = k / 8, u1 = (k + 1) / 8, X = u => q[0][0] + (q[1][0] - q[0][0]) * u, Y = u => yl + (yr - yl) * u;
+      quad([[X(u0), Y(u0) - 10], [X(u1), Y(u1) - 10], [X(u1), Y(u1)], [X(u0), Y(u0)]], k % 2 ? '#1a1a18' : '#8a7420');
+    }
   }
+  g.restore();
 }
 
 function drawDesk(off) {

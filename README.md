@@ -55,10 +55,12 @@ Na sala de segurança, uma **câmera no canto do teto** filma você e às vezes 
 Reverb de prédio vazio, drone grave contínuo, rangidos, pancadas e arrastos distantes, a música do palco tocando sozinha, sussurros, crianças rindo, batimento cardíaco que acelera com o perigo, e tom próprio em cada sala (gerador, chuva no beco/estacionamento, lâmpada dos banheiros, geladeira da cozinha, computadores, fliperama).
 
 ## Sala de segurança
-- Janelas ao lado das portas: com a luz acesa, mostram quem vem pelo corredor.
-- Três monitores na mesa com CAM 01–03 ao vivo (baixa qualidade, mas dá para ver alguém sumir do palco).
+- Sala em perspectiva no estilo da Bon's Burgers: parede azul com estrelas douradas, faixa xadrez, lambri de madeira, chão xadrez e uma lâmpada pendurada que balança e falha.
+- Portas nas paredes laterais (◀ HALLWAY B / HALLWAY A ▶), com persiana de aço que desce em perspectiva.
+- Escotilhas redondas de latão ao lado das portas: com a luz acesa, mostram quem vem pelo corredor.
+- Três monitores CRT na mesa com CAM 01, 02 e 11 ao vivo, e a cabeça do Bon em cima do monitor do meio.
 - Gravador de rolo com as fitas da engenheira **Susan Woodings**: uma por noite, com legenda.
-- Mural com cartazes de desaparecidos, relógio de parede, lâmpada fluorescente falhando e alucinações raras.
+- Mural de desaparecidos, cartaz do Bon, calendário de outubro de 1985, relógio, ventilador, desenhos infantis e uma câmera no teto que às vezes vira para você.
 
 ## Personagens
 - **Bon**: Stage → Dining → Hallway B → porta esquerda. Congela enquanto você o observa, levanta a cabeça no palco se você ficar olhando e chora quando para na sua porta. Quando a energia acaba, é ele quem aparece.
@@ -71,4 +73,4 @@ Reverb de prédio vazio, drone grave contínuo, rangidos, pancadas e arrastos di
 
 ## Depuração
 `?debug` libera as teclas: `F` Gbon no escritório · `G` Shadow · `P` energia em 3% · `T` +1 hora · `C` Charles sai · `H` Sha na porta.
-`?debug&cena=cam1` … `cam16` (com `&odd=text|eyes|cross|balloon|peek|freeze|close` força um evento; `cena=office&odd` vira a câmera do teto), `office`, `luzL`, `luzR`, `gbon`, `low`, `js_bon`/`js_suzie`/`js_sha`/`js_charles` montam uma cena direto, com a IA parada. Extras: `&ch=0..3` (estágio do Boozoo), `&olhar` (já olhando o palco há tempo), `&raw` (sem filtro).
+`?debug&cena=cam1` … `cam16` (com `&odd=text|eyes|cross|balloon|peek|freeze|close` força um evento; `cena=office&odd` vira a câmera do teto, `&pan=0..260` posiciona a visão, `&fecha` baixa a porta esquerda), `office`, `luzL`, `luzR`, `gbon`, `low`, `js_bon`/`js_suzie`/`js_sha`/`js_charles` montam uma cena direto, com a IA parada. Extras: `&ch=0..3` (estágio do Boozoo), `&olhar` (já olhando o palco há tempo), `&raw` (sem filtro).

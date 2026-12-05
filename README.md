@@ -75,7 +75,7 @@ Fita de camcorder dos anos 80, no espírito de *The Walten Files*: cor quente e 
 
 Os animatrônicos balançam devagar, às vezes estão de costas e **viram a cabeça para a lente** quando você abre a câmera, e se você ficar olhando demais **eles olham de volta** com olhos humanos.
 
-**Coisas que não deviam estar lá** (mais frequentes a cada hora e noite): frases escritas na parede, olhos piscando no escuro, um balão subindo sozinho e a fita que **pausa** e volta com algo diferente. O que aparece numa câmera continua lá enquanto você olha.
+**Coisas que não deviam estar lá** (mais frequentes a cada hora e noite): olhos piscando no escuro, um balão subindo sozinho e a fita que **pausa** e volta com algo diferente. O que aparece numa câmera continua lá enquanto você olha.
 
 Na sala de segurança, uma **câmera no canto do teto** filma você e às vezes vira para te olhar.
 
@@ -101,4 +101,4 @@ Baseada na arte **Sala de Segurança do Bons Burger** (`assets/office_room.jpg`,
 
 ## Depuração
 `?debug` libera as teclas: `F` Gbon no escritório · `G` Shadow · `O` energia em 3% · `T` +1 hora · `C` Charles sai · `H` Sha na porta.
-`?debug&cena=cam1` … `cam16` (com `&odd=text|eyes|balloon|freeze` força um evento; `cena=office&odd` vira a câmera do teto, `&pan=0..260` posiciona a visão, `&fecha` baixa a porta esquerda), `office`, `luzL`, `luzR`, `gbon`, `low`, `menu`, `som` (Configurações), `pausa` (noite 2 pausada), `js_bon`/`js_suzie`/`js_sha`/`js_charles` montam (com `&sangue` liga o easter egg do sangue) uma cena direto, com a IA parada. Extras: `&ch=0..3` (estágio do Boozoo), `&olhar` (já olhando o palco há tempo), `&raw` (sem filtro).
+`?debug&cena=cam1` … `cam16` (com `&odd=eyes|balloon|freeze` força um evento; `cena=office&odd` vira a câmera do teto, `&pan=0..260` posiciona a visão, `&fecha` baixa a porta esquerda), `office`, `luzL`, `luzR`, `gbon`, `low`, `menu`, `som` (Configurações), `pausa` (noite 2 pausada), `js_bon`/`js_suzie`/`js_sha`/`js_charles` montam (com `&sangue` liga o easter egg do sangue) uma cena direto, com a IA parada. Extras: `&ch=0..3` (estágio do Boozoo), `&olhar` (já olhando o palco há tempo), `&raw` (sem filtro).

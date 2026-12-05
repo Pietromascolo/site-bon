@@ -496,6 +496,7 @@ function buildVariants() {
     const c = document.createElement('canvas'); c.width = iw; c.height = ih;
     const x = c.getContext('2d');
     x.drawImage(im, 0, 0);
+    if (GORE_EGG) {
     const r = mulberry(id.length * 97 + 13);
     x.globalCompositeOperation = 'source-atop';
     x.fillStyle = 'rgba(38,30,22,0.28)'; x.fillRect(0, 0, iw, ih);
@@ -536,6 +537,7 @@ function buildVariants() {
       x.strokeStyle = 'rgba(20,14,12,0.9)'; x.lineWidth = 2;
       x.beginPath(); x.moveTo(ex - 2, eyy - 12); x.lineTo(ex + 3, eyy + 12); x.stroke();
       x.beginPath(); x.moveTo(ex + 4, eyy + 30); x.lineTo(ex + 14, eyy + 14); x.stroke();
+    }
     }
     x.globalCompositeOperation = 'source-over';
     VAR[id] = c;
@@ -582,6 +584,7 @@ function drawAnim(id, cx, fy, h, p = {}) {
 }
 
 function eye(mode, x, y, r, iris, look, a, seed) {
+  if (!GORE_EGG) return;                        // a imagem do personagem não muda (só no easter egg)
   if (mode === 'paint') return;
   g.save(); g.globalAlpha = a;
   fillEll('#050303', x, y, r * 1.3, r * 1.15);                     // órbita funda
@@ -1072,7 +1075,7 @@ function spawnGbon() { S.gb.active = true; S.gb.t = 0; fx.static = 1; }
 const SH_SPOTS = {
   9: [{ x: 392, fy: 238, h: 62, a: 0.5 }, { x: 300, fy: 6, h: 70, a: 0.4, flipY: true }],
   10: [{ x: 368, fy: 238, h: 62, a: 0.5 }, { x: 470, fy: 4, h: 70, a: 0.4, flipY: true }],
-  3: [{ x: 690, fy: 250, h: 110, a: 0.45 }],
+  3: [{ x: 228, fy: 250, h: 120, a: 0.5 }],
   4: [{ x: 150, fy: 250, h: 100, a: 0.45 }],
   5: [{ x: 92, fy: 300, h: 170, a: 0.45 }],
   2: [{ x: 650, fy: 290, h: 120, a: 0.5 }],
@@ -1295,7 +1298,7 @@ function updateEvents(dt) {
   if (h.type) { if ((h.t -= dt) <= 0) h.type = null; }
   else if (!S.monitor && (h.cd -= dt) <= 0) {
     h.cd = rand(35, 80);
-    h.type = pick(['poster', 'text', 'clock']);
+    h.type = pick(['poster', 'clock']);
     h.t = h.type === 'clock' ? 1.4 : rand(0.25, 0.5);
     fx.glitch = Math.max(fx.glitch, 0.5);
     AU.whisper(rand(-0.5, 0.5));
@@ -1593,8 +1596,6 @@ function drawOffice() {
   if (hal === 'poster' && IMG.js_bon) g.drawImage(IMG.js_bon, 433, 77, 96, 131);
   drawClock(570, 61);
   drawSecCam(842, 22, t);
-  if (hal === 'text') txt('ELE VAI TE DEIXAR BONITO', 450, 150, 34, 'rgba(170,20,15,0.9)', 'center');
-  else txt('ELE AINDA ESTÁ AQUI', 556, 232, 9, 'rgba(150,30,20,0.6)', 'center');
 
   ['L', 'R'].forEach(drawWindow);
   ['L', 'R'].forEach(drawDoorway);
@@ -2011,16 +2012,17 @@ function roomHallA() {
 // CAM 06 — backstage: peças, cabeças, Billy e Rocket largados
 // CAM 03 — backstage / manutenção: prateleiras com peças, cabeças guardadas, Billy e Rocket largados
 // CAM 03 — bastidores / manutenção: peças, ferramentas, uma lâmpada pendurada
+// CAM 03 — backstage / manutenção: atrás do palco principal (imagem do backstage da série)
 function roomBackstage() {
-  photo('bg_backstage', { seed: 33 });
-  if (animsAt('BACKSTAGE').some(a => a.id === 'bon')) place(anim('bon'), 290, 350, 240, { cx: 290 });
+  const t = performance.now() / 1000;
+  photo('bg_backstage', { seed: 33, dy: -10, tint: 'rgba(20,16,12,0.18)' });
+  // o Bon parado no meio da sala
+  if (animsAt('BACKSTAGE').some(a => a.id === 'bon')) place(anim('bon'), 300, 332, 196, { cx: 300 });
   drawShadowSpot(3);
-  const sw = Math.sin(performance.now() / 1000 * 0.9) * 40;
-  g.strokeStyle = '#000'; g.lineWidth = 1; g.beginPath(); g.moveTo(380, 0); g.lineTo(380 + sw * 0.3, 40); g.stroke();
-  fillEll('#e8dcb0', 380 + sw * 0.3, 42, 4, 5);
-  lighting(0.88, [
-    { x: 380 + sw * 1.6, y: 200, r: 280, a: flick(0.06) ? 0.85 : 0.3, sx: 1.2, sy: 0.9 },
-    { x: 140, y: 250, r: 140, a: flick(0.4) ? 0.5 : 0.1 },
+  const on = flick(0.06), sw = Math.sin(t * 0.7) * 10;
+  lighting(0.72, [
+    { x: 404 + sw, y: 140, r: 320, a: on ? 0.8 : 0.25, sy: 1.0, col: 'rgba(90,70,30,0.18)' },
+    { x: 404, y: 60, r: 120, a: on ? 0.6 : 0.1 },
   ]);
 }
 // CAM 13 — cozinha: aço, panelas balançando, a geladeira que nunca fecha. A Sha começa aqui.
@@ -2305,7 +2307,7 @@ function rollOdd(cam, force) {
   const p = force ? 1 : Math.min(0.45, 0.07 + S.night * 0.035 + S.hour * 0.025);
   if (S.odd && S.odd.cam === cam && S.odd.t < S.odd.dur) return;   // o que você viu continua lá
   if (Math.random() > p) { S.odd = null; return; }
-  const pool = ['text', 'eyes', 'balloon', 'freeze'];
+  const pool = ['eyes', 'balloon', 'freeze'];
   const type = force || pick(pool);
   S.odd = { cam, type, t: 0, dur: { text: 99, eyes: 99, cross: 1.2, balloon: 99, peek: 99, freeze: 1.6, close: 0.32 }[type],
     seed: randi(1, 9999), word: pick(ODD_WORDS), face: pick(ODD_FACES), side: Math.random() < 0.5 ? -1 : 1,
@@ -2320,7 +2322,7 @@ function updateOdd(dt) {
   o.t += dt;
   if (o.type === 'freeze' && o.t > 1.1 && !o.done) {         // a fita volta... e algo mudou
     o.done = true; fx.glitch = 1; fx.static = 0.7; AU.servo(rand(-0.4, 0.4));
-    Object.assign(o, { type: 'text', dur: 99 });
+    Object.assign(o, { type: 'eyes', dur: 99 });
   }
   if (o.type === 'peek' && o.t > 1.4 && !o.gone) { o.gone = true; o.gt = o.t; fx.glitch = Math.max(fx.glitch, 0.5); AU.servo(o.side * 0.6); }
   if (o.t > o.dur) S.odd = null;

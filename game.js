@@ -54,7 +54,7 @@ const AU = {
     const a = this.a = new AC();
     const comp = a.createDynamicsCompressor();
     comp.threshold.value = -14; comp.knee.value = 6; comp.ratio.value = 5;
-    const out = a.createGain(); out.gain.value = 0.4; // volume geral do jogo (1 = original)
+    const out = this.out = a.createGain(); out.gain.value = VOL.step / 10; // volume geral (menu / teclas - +)
     comp.connect(out); out.connect(a.destination);
     this.master = a.createGain(); this.master.gain.value = 0.9; this.master.connect(comp);
 
@@ -814,6 +814,14 @@ const mouse = { x: W / 2, y: H / 2, inBar: false };
 let mode = 'loading';        // loading | menu | intro | play | jumpscare | over | win | crash
 let S = null;
 let menuBtns = [];
+// volume geral: 0 a 10 (10 = original), salvo no navegador
+const VOL = { step: clamp(Math.round(store.get('bonVol', 4)), 0, 10) };
+function setVol(step) {
+  VOL.step = clamp(step, 0, 10);
+  store.set('bonVol', VOL.step);
+  if (AU.out) AU.out.gain.setTargetAtTime(VOL.step / 10, AU.a.currentTime, 0.03);
+  if (mode === 'play') caption(`VOLUME ${VOL.step * 10}%`, '#e8dcc8', 1.2);
+}
 let modeT = 0;
 let postOff = false;         // canvas "contaminado" (aberto via file://) → sem filtro por pixel
 
@@ -2563,7 +2571,18 @@ function drawMenu() {
     const hov = mouse.x > b.x && mouse.x < b.x + b.w && mouse.y > b.y && mouse.y < b.y + b.h;
     txt((hov ? '> ' : '  ') + b.label, b.x, b.y + 22, 28, hov ? '#ffffff' : '#a8a490');
   });
-  txt('Q/E portas · A/D luzes · ESPAÇO monitor · 1-8 câmeras', 36, H - 58, 15, '#77735f');
+  // volume: clique em ◀ / ▶ (ou nas barrinhas) ou teclas - e +
+  const vy = 170 + menuBtns.length * 36 + 14, vb = { x: 36, y: vy, w: 300, h: 26, vol: true };
+  vb.act = p => setVol(p.x < vb.x + 112 ? VOL.step - 1 : p.x > vb.x + 270 ? VOL.step + 1 : Math.ceil((p.x - (vb.x + 128)) / 14));
+  menuBtns.push(vb);
+  const vh = mouse.x > vb.x && mouse.x < vb.x + vb.w && mouse.y > vb.y && mouse.y < vb.y + vb.h;
+  txt('VOLUME  ◀', vb.x + 14, vy + 20, 22, vh ? '#ffffff' : '#a8a490');
+  for (let i = 0; i < 10; i++) {
+    g.fillStyle = i < VOL.step ? (vh ? '#ffffff' : '#d8d4c0') : 'rgba(216,212,192,0.18)';
+    g.fillRect(vb.x + 130 + i * 14, vy + 6 + (9 - i), 10, 14 - (9 - i) + 2 + i * 0.4);
+  }
+  txt(`▶  ${VOL.step * 10}%`, vb.x + 272, vy + 20, 22, vh ? '#ffffff' : '#a8a490');
+  txt('Q/E portas · A/D luzes · ESPAÇO monitor · 1-8 câmeras · - + volume', 36, H - 58, 15, '#77735f');
   if (postOff) txt('Abra via http://localhost para o filtro VHS completo.', 36, H - 40, 14, '#a83a2a');
   txt('Fan game não oficial. The Walten Files © Martin Walls. Sem afiliação.', 36, H - 20, 14, '#55513f');
   if (Math.floor(performance.now() / 700) % 2) txt('PLAY ▶', W - 90, 30, 22, '#d8d4c0');
@@ -2801,7 +2820,7 @@ screen.addEventListener('pointerdown', e => {
 function handleClick(p, type) {
   if (mode === 'menu') {
     const b = menuBtns.find(b => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h);
-    if (b) b.act();
+    if (b) b.act(p);
     return;
   }
   if (mode === 'intro') { if (modeT > 0.5) { setMode('play'); AU.vol('amb', 1, 0.8); } return; }
@@ -2832,7 +2851,9 @@ window.addEventListener('keydown', e => {
   keys[e.key] = true;
   AU.init();
   if (mode === 'crash') { if (modeT > 4) exitCrash(); return; }
-  if (mode === 'menu' && (e.key === 'Enter' || e.key === ' ')) { menuBtns[menuBtns.length - 1]?.act(); return; }
+  if (e.key === '-' || e.key === '_') { setVol(VOL.step - 1); return; }
+  if (e.key === '+' || e.key === '=') { setVol(VOL.step + 1); return; }
+  if (mode === 'menu' && (e.key === 'Enter' || e.key === ' ')) { menuBtns.filter(b => !b.vol).pop()?.act(); return; }
   if (mode !== 'play') return;
   const k = e.key.toLowerCase();
   if (k === ' ' || k === 's') { e.preventDefault(); setMonitor(!S.monitor); }

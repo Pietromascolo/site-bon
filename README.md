@@ -25,6 +25,7 @@ python3 tools/build_assets.py      # requer Pillow
 | Luz esq. / dir. | botão branco | A / D |
 | Câmeras | clicar na sala na planta | 1–9, 0 (=10), ↑ ↓ |
 | Parar a fita da Susan | clicar no gravador da mesa | M |
+| Volume (fica salvo) | ◀ ▶ no menu | - / + |
 
 ## Câmeras (planta: `construcao.png`)
 | | | | |

@@ -9,3 +9,5 @@ Fotos reais usadas como fundo das câmeras. Todas são **CC0** ou **domínio pú
 - `assets/bg_alley.jpg`: "Urban Alley Night, Tokyo, Japan" — autor desconhecido — CC0 — https://www.rawpixel.com/image/5939945/urban-alley-night-tokyo-japan
 - `assets/bg_dining.jpg`: "Free old school diner booth" — autor desconhecido — CC0 — https://www.rawpixel.com/image/5926160/photo-image-public-domain-living-room
 - `assets/bg_cyber.jpg`: "Nurse's Office, Log Cabin Association Elementary School, Barkers Creek, NC" — w_lemay — CC0 — https://www.flickr.com/photos/59081381@N03/39684151113
+
+- `assets/office_room.jpg` — arte da sala de segurança feita pelo autor do jogo (HUD removido).

@@ -70,12 +70,12 @@ Na sala de segurança, uma **câmera no canto do teto** filma você e às vezes 
 Reverb de prédio vazio, drone grave contínuo, rangidos, pancadas e arrastos distantes, a música do palco tocando sozinha, sussurros, crianças rindo, batimento cardíaco que acelera com o perigo, e tom próprio em cada sala (gerador, chuva no beco/estacionamento, lâmpada dos banheiros, geladeira da cozinha, computadores, fliperama).
 
 ## Sala de segurança
-- Sala em perspectiva no estilo da Bon's Burgers: parede azul com estrelas douradas, faixa xadrez, lambri de madeira, chão xadrez e uma lâmpada pendurada que balança e falha.
-- Portas nas paredes laterais (◀ HALLWAY B / HALLWAY A ▶), com persiana de aço que desce em perspectiva.
-- Escotilhas redondas de latão ao lado das portas: com a luz acesa, mostram quem vem pelo corredor.
-- Três monitores CRT na mesa com CAM 01, 02 e 11 ao vivo, e a cabeça do Bon em cima do monitor do meio.
-- Gravador de rolo com as fitas da engenheira **Susan Woodings**: uma por noite, com legenda.
-- Mural de desaparecidos, cartaz do Bon, calendário de outubro de 1985, relógio, ventilador, desenhos infantis e uma câmera no teto que às vezes vira para você.
+Baseada na arte **Sala de Segurança do Bons Burger** (`assets/office_room.jpg`, sem o HUD que vinha desenhado nela).
+- Parede com o mural de dicas de segurança ("NÃO ENTRE EM PÂNICO!"), o cartaz grande do Bons Burger, o pôster DIVERSÃO, relógio e lâmpada pendurada que falha.
+- Portas nas paredes laterais (◀ HALLWAY B / HALLWAY A ▶), com persiana de aço que desce em perspectiva. Botões de PORTA e LUZ ao lado de cada janela.
+- As duas janelas da sala: com a luz acesa, mostram quem vem pelo corredor.
+- As três TVs da mesa mostram CAM 01, 02 e 11 ao vivo. Às vezes a cabeça do Bon aparece em cima da TV do meio.
+- Ventilador girando, caneca, telefone, gravador de rolo com as fitas da engenheira **Susan Woodings** (uma por noite, com legenda) e uma câmera no teto que às vezes vira para você.
 
 ## Personagens
 - **Bon**: Stage → Dining → Hallway B → porta esquerda. Congela enquanto você o observa, levanta a cabeça no palco se você ficar olhando e chora quando para na sua porta. Quando a energia acaba, é ele quem aparece.

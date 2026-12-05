@@ -406,7 +406,7 @@ const MELODY = [0, 3, 7, 12, 11, 7, 3, 2, 0, 3, 8, 7, 5, 3, 2, -1, 0, -5, -2, 0]
 const ASSETS = ['bon', 'suzie', 'sha', 'charles', 'gbon', 'shadow', 'billy', 'rocket',
   'face_bon', 'face_suzie', 'face_charles', 'face_gbon', 'stage', 'wall', 'hall', 'lobby',
   'outside', 'poster_logo', 'drawing_scream', 'js_bon', 'js_sha', 'lobby_color',
-  'bg_staff.jpg', 'bg_generator.jpg', 'bg_offices.jpg', 'bg_backstage.jpg', 'bg_alley.jpg', 'bg_dining.jpg', 'bg_cyber.jpg'];
+  'bg_staff.jpg', 'bg_generator.jpg', 'bg_offices.jpg', 'bg_backstage.jpg', 'bg_alley.jpg', 'bg_dining.jpg', 'bg_cyber.jpg', 'office_room.jpg'];
 const IMG = {};
 let loaded = 0;
 ASSETS.forEach(n => {
@@ -1535,16 +1535,15 @@ function drawEndo(x, y, s, seed) {
 /* =====================================================================
    ESCRITÓRIO (sala de segurança)
    ===================================================================== */
-// sala em perspectiva: parede do fundo [200..700 x 40..270], paredes laterais com as portas
-const BACK = { x0: 200, x1: 700, y0: 40, y1: 270 };
-// ponto na parede lateral: x (0..200 à esquerda, 700..900 à direita), f = 0 (teto) .. 1 (chão)
-function sideY(x, f) { const k = x < 450 ? x / 200 : (900 - x) / 200; const yt = 40 * k, yb = 360 - 90 * k; return yt + (yb - yt) * f; }
-const DQ = {};                      // contorno de cada porta na parede lateral
-[['L', 30, 165], ['R', 870, 735]].forEach(([s, xa, xb]) => { DQ[s] = [[xa, sideY(xa, 0.15)], [xb, sideY(xb, 0.15)], [xb, sideY(xb, 1) - 2], [xa, sideY(xa, 1) - 2]]; });
-const DOOR = { L: { x: 37, cx: 97 }, R: { x: 743, cx: 803 }, w: 120, y0: 60, y1: 316 };
-const BTN = { L: { door: [184, 165], light: [184, 222] }, R: { door: [716, 165], light: [716, 222] } };
-const WIN = { L: 220, R: 596, w: 84, y0: 70, y1: 154 };   // escotilhas redondas
-const REC = { x: 556, y: 262, w: 86, h: 36 };      // gravador de rolo (na mesa)
+// sala de segurança: foto da sala (parede do fundo + mesa) no meio, paredes laterais com as portas
+const ROOM = { x: 130, w: 640 };
+const DQ = { L: [[14, 40], [118, 66], [118, 322], [14, 346]], R: [[886, 40], [782, 66], [782, 322], [886, 346]] };
+const DOOR = { L: { x: 14, cx: 66 }, R: { x: 782, cx: 834 }, w: 104, y0: 52, y1: 330 };
+const BTN = { L: { door: [160, 165], light: [160, 222] }, R: { door: [744, 165], light: [744, 222] } };
+const WIN = { L: [195, 92, 116, 123], R: [602, 92, 128, 123] };            // vidraças das janelas da foto
+const SCR = [[267, 240, 68, 45], [357, 240, 62, 45], [437, 240, 64, 45]];   // telas das 3 TVs da foto
+const LAMP = { x: 453, y: 45 };
+const REC = { x: 622, y: 268, w: 66, h: 26 };      // gravador de rolo (na mesa)
 
 // banco de monitores na mesa: câmeras "ao vivo" em miniatura
 const BANK = [1, 2, 11];
@@ -1562,87 +1561,58 @@ function updateThumbs() {
   THUMB[thumbI].getContext('2d').drawImage(TH, 0, 0, 760, H, 0, 0, 128, 72);
 }
 
-const deskOffset = () => 15.6 - 0.12 * S.pan;     // a mesa se move mais rápido que a parede (profundidade)
+const deskOffset = () => 0;                         // a mesa faz parte da foto
 
 function drawOffice() {
-  const p = Math.round(S.pan), off = !!S.po, t = performance.now() / 1000, dx = deskOffset();
+  const p = Math.round(S.pan), off = !!S.po, t = performance.now() / 1000;
   g.save();
   g.translate(-p, Math.sin(t * 0.9) * 1.2);               // respiração
 
-  // teto de madeira escura com vigas indo para o fundo
-  quad([[0, 0], [OW, 0], [BACK.x1, BACK.y0], [BACK.x0, BACK.y0]], '#18120c');
-  g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 3;
-  for (let k = 0; k <= 8; k++) { g.beginPath(); g.moveTo(k * OW / 8, 0); g.lineTo(BACK.x0 + k * (BACK.x1 - BACK.x0) / 8, BACK.y0); g.stroke(); }
-  if (S.odd && S.odd.office && S.odd.t < 3) glints(150, 12, 162, 13, 1.4, 0.8);            // algo no canto do teto
-  // parede do fundo: azul da Bon's Burgers com estrelas, faixa xadrez, lambri de madeira
-  const bw = BACK.x1 - BACK.x0;
-  g.fillStyle = '#2b5272'; g.fillRect(BACK.x0, BACK.y0, bw, 156);
-  stars(BACK.x0, BACK.y0 + 4, BACK.x1, BACK.y0 + 150, 26, 12, 0.55);
-  for (let x = BACK.x0, k = 0; x < BACK.x1; x += 7, k++) for (let j = 0; j < 2; j++) { g.fillStyle = (k + j) % 2 ? '#e8e2d0' : '#141414'; g.fillRect(x, 196 + j * 5, 7, 5); }
-  g.fillStyle = '#4a2a14'; g.fillRect(BACK.x0, 206, bw, 64);
-  g.fillStyle = 'rgba(0,0,0,0.32)'; for (let x = BACK.x0; x < BACK.x1; x += 24) g.fillRect(x, 208, 2, 62);
-  g.fillStyle = '#8a1a14'; g.fillRect(BACK.x0, 204, bw, 4);
-  // paredes laterais com as mesmas faixas, em perspectiva
-  [[0, 200], [OW, 700]].forEach(([xo, xi]) => {
-    const band = (f0, f1, col) => quad([[xo, sideY(xo, f0)], [xi, sideY(xi, f0)], [xi, sideY(xi, f1)], [xo, sideY(xo, f1)]], col);
-    band(0, 0.678, '#244a68'); band(0.678, 0.722, '#1a1a1a'); band(0.705, 0.722, '#8a1a14'); band(0.722, 1, '#3e2210');
+  // paredes laterais escuras em perspectiva
+  g.fillStyle = '#060505'; g.fillRect(0, 0, OW, H);
+  [[0, ROOM.x], [OW, ROOM.x + ROOM.w]].forEach(([xo, xi]) => {
+    quad([[xo, 0], [xi, 0], [xi, 50], [xo, 14]], '#0a0908');                // teto
+    quad([[xo, 14], [xi, 50], [xi, 300], [xo, 352]], '#1c1916');            // parede
+    quad([[xo, 230], [xi, 222], [xi, 238], [xo, 250]], '#16201a');           // faixa xadrez continuando
+    quad([[xo, 250], [xi, 238], [xi, 300], [xo, 352]], '#2a0c08');          // lambri vermelho
     const gr = g.createLinearGradient(xo, 0, xi, 0);
-    gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0.1)');
-    quad([[xo, 0], [xi, BACK.y0], [xi, BACK.y1], [xo, H]], gr);
+    gr.addColorStop(0, 'rgba(0,0,0,0.7)'); gr.addColorStop(1, 'rgba(0,0,0,0.15)');
+    g.fillStyle = gr; g.fillRect(Math.min(xo, xi), 0, Math.abs(xi - xo), H);
   });
-  g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 3;
-  g.beginPath(); g.moveTo(BACK.x0, BACK.y0); g.lineTo(BACK.x0, BACK.y1); g.moveTo(BACK.x1, BACK.y0); g.lineTo(BACK.x1, BACK.y1); g.stroke();
-  const r = mulberry(5);
-  g.strokeStyle = 'rgba(30,15,8,0.4)'; g.lineWidth = 2;                       // infiltração escorrendo
-  for (let i = 0; i < 22; i++) { const x = BACK.x0 + r() * bw, y = BACK.y0 + r() * 60; g.beginPath(); g.moveTo(x, y); g.lineTo(x + r() * 2, y + 20 + r() * 90); g.stroke(); }
-  // chão xadrez em perspectiva
-  g.save(); g.beginPath(); g.moveTo(0, H); g.lineTo(BACK.x0, BACK.y1); g.lineTo(BACK.x1, BACK.y1); g.lineTo(OW, H); g.closePath(); g.clip();
-  g.fillStyle = '#121010'; g.fillRect(0, BACK.y1, OW, H);
-  checkerFloor(450, 170, 560, 62, '#8a8470', '#141210', 12);
-  g.restore();
-  // lâmpada pendurada balançando no meio da sala
-  const sw = Math.sin(t * 0.8) * 16 + Math.sin(t * 2.3) * 3;
-  const bulbOn = !off && flick(S.flick > 0 ? 0.5 : 0.04);
-  g.strokeStyle = '#050505'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(450, 0); g.lineTo(450 + sw, 52); g.stroke();
-  quad([[440 + sw, 52], [460 + sw, 52], [466 + sw, 62], [434 + sw, 62]], '#2a2a26');
-  fillEll(bulbOn ? '#fff2c0' : '#3a3628', 450 + sw, 66, 5, 6);
+  if (S.odd && S.odd.office && S.odd.t < 3) glints(150, 12, 162, 13, 1.4, 0.8);            // algo no canto do teto
 
-  drawCorkboard(318, 70);
-  g.fillStyle = '#1a1612'; g.fillRect(428, 70, 108, 132);
+  // a sala (foto)
+  if (IMG.office_room) g.drawImage(IMG.office_room, ROOM.x, 0, ROOM.w, H);
+  const bulbOn = !off && flick(S.flick > 0 ? 0.5 : 0.04);
+  if (!bulbOn) { fillEll('#100e0b', LAMP.x, LAMP.y, 22, 7); }              // lâmpada apagada
   const hal = S.hal.type;
-  if (hal === 'poster' && IMG.js_bon) g.drawImage(IMG.js_bon, 432, 74, 100, 124);
-  else if (IMG.poster_logo) g.drawImage(IMG.poster_logo, 432, 74, 100, 124);
-  if (IMG.drawing_scream) { g.save(); g.translate(544, 64); g.rotate(-0.05); g.drawImage(IMG.drawing_scream, 0, 0, 42, 70); g.restore(); }
-  drawClock(300, 178);
-  drawCalendar(542, 138);
-  crayonSheet(206, 172, 34, 30, 9, -0.1);
-  crayonSheet(640, 170, 36, 32, 4, 0.12);
-  drawSecCam(842, 26, t);
+  if (hal === 'poster' && IMG.js_bon) g.drawImage(IMG.js_bon, 433, 77, 96, 131);
+  drawClock(570, 61);
+  drawSecCam(842, 22, t);
   if (hal === 'text') txt('ELE VAI TE DEIXAR BONITO', 450, 150, 34, 'rgba(170,20,15,0.9)', 'center');
-  else txt('ELE AINDA ESTÁ AQUI', 450, 234, 13, 'rgba(150,30,20,0.65)', 'center');
-  const tubeOn = bulbOn;
+  else txt('ELE AINDA ESTÁ AQUI', 556, 232, 9, 'rgba(150,30,20,0.6)', 'center');
 
   ['L', 'R'].forEach(drawWindow);
   ['L', 'R'].forEach(drawDoorway);
   ['L', 'R'].forEach(drawPanel);
-  g.save(); g.translate(dx, 0); drawDesk(off); g.restore();
+  drawDesk(off);
 
   const lights = [];
-  if (tubeOn) lights.push({ x: 450 + sw * 2.4, y: 150, r: 320, a: S.flick > 0 ? 0.5 : 0.88, sy: 1.0, col: 'rgba(70,50,20,0.25)' });
-  if (!off) BANK.forEach((_, i) => lights.push({ x: 266 + i * 112 + dx, y: 232, r: 85, a: 0.65, col: 'rgba(40,70,60,0.35)' }));
+  if (bulbOn) lights.push({ x: LAMP.x, y: 130, r: 330, a: S.flick > 0 ? 0.5 : 0.85, sy: 0.9, col: 'rgba(70,50,20,0.22)' });
+  if (!off) SCR.forEach(([x, y, w, h]) => lights.push({ x: x + w / 2, y: y + h / 2, r: 70, a: 0.55, col: 'rgba(40,70,60,0.3)' }));
   ['L', 'R'].forEach(s => {
     if (!S.lights[s] || off) return;
-    lights.push({ x: DOOR[s].cx, y: 210, r: 150, a: 0.95, sy: 1.4 });
-    lights.push({ x: WIN[s] + WIN.w / 2, y: 112, r: 80, a: 0.8 });
+    lights.push({ x: DOOR[s].cx, y: 200, r: 150, a: 0.95, sy: 1.4 });
+    lights.push({ x: WIN[s][0] + WIN[s][2] / 2, y: WIN[s][1] + WIN[s][3] / 2, r: 90, a: 0.85 });
   });
-  lighting(off ? (S.po.ph === 3 ? 0.995 : 0.96) : 0.9, off ? [] : lights);
+  lighting(off ? (S.po.ph === 3 ? 0.995 : 0.96) : 0.62, off ? [] : lights);
 
   // olhos que brilham no escuro, mesmo sem luz
   const sha = anim('sha');
   if (!off && sha.loc === 'RDOOR' && !S.lights.R && S.doorA.R < 0.6 && Math.sin(S.time * 0.9) > 0.2)
     glints(DOOR.R.cx - 8, 112, DOOR.R.cx + 3, 112, 1.6, 0.55);
   if (S.peek) { const cx = DOOR[S.peek.side].cx; glints(cx - 10, 128, cx + 6, 125, 2.2, 0.8); }
-  if (off && S.po.ph === 2 && flick(0.12)) glints(80, 104, 100, 104, 3.2, 0.4 + S.po.eye * 0.6, '#fff2b0', 18);
+  if (off && S.po.ph === 2 && flick(0.12)) glints(56, 104, 76, 104, 3.2, 0.4 + S.po.eye * 0.6, '#fff2b0', 18);
   g.restore();
 
   if (S.gb.active) {
@@ -1736,26 +1706,21 @@ function drawClock(cx, cy) {
 
 // janelas ao lado das portas: com luz, mostram quem vem pelo corredor
 function drawWindow(side) {
-  const x0 = WIN[side], w = WIN.w, y0 = WIN.y0, y1 = WIN.y1, lit = S.lights[side] && !S.po && flick(0.05);
-  const cx = x0 + w / 2, cy = (y0 + y1) / 2, rr = w / 2;
-  fillEll('#8a6a2a', cx, cy, rr + 8, rr + 8); fillEll('#5a4418', cx, cy, rr + 4, rr + 4);   // aro de latão
-  for (let k = 0; k < 8; k++) { const an = k * 0.785; fillEll('#c8a050', cx + Math.cos(an) * (rr + 6), cy + Math.sin(an) * (rr + 6), 1.6, 1.6); }
-  g.save(); g.beginPath(); g.arc(cx, cy, rr, 0, 6.283); g.clip();
-  g.fillStyle = '#020303'; g.fillRect(x0, y0, w, y1 - y0);
-  if (lit) {
-    if (IMG.hall) {
-      g.save(); g.globalAlpha = 0.55; g.translate(x0 + w / 2, 0);
-      if (side === 'L') g.scale(-1, 1);
-      g.drawImage(IMG.hall, -w * 0.9, y0 - 30, w * 1.8, w * 1.35);
-      g.restore();
-    }
-    animsAt(side === 'L' ? 'HALLB' : 'HALLA').forEach(a =>
-      drawAnim(a.id, x0 + w * 0.55, y1 - 4, 96, { dark: a.id === 'sha' ? 0.9 : 0.45, eyes: 'glow' }));
-    if (side === 'L' && S.ch.run) drawAnim('charles', x0 + w / 2, y1 + 80, 280, { dark: 0.35, hat: true, faceless: true, eyes: 'human', lean: 0.2 });
+  const [x0, y0, w, h] = WIN[side], lit = S.lights[side] && !S.po && flick(0.05);
+  if (!lit) return;                                           // apagada: fica o vidro escuro da foto
+  g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip();
+  g.fillStyle = '#0a0907'; g.fillRect(x0, y0, w, h);
+  if (IMG.hall) {
+    g.save(); g.globalAlpha = 0.6; g.translate(x0 + w / 2, 0);
+    if (side === 'L') g.scale(-1, 1);
+    g.drawImage(IMG.hall, -w * 0.8, y0 - 20, w * 1.6, h * 1.4);
+    g.restore();
   }
-  const gr = g.createLinearGradient(x0, y0, x0 + w, y1);
-  gr.addColorStop(0, 'rgba(255,255,255,0.07)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0.04)');
-  g.fillStyle = gr; g.fillRect(x0, y0, w, y1 - y0);
+  animsAt(side === 'L' ? 'HALLB' : 'HALLA').forEach(a =>
+    drawAnim(a.id, x0 + w * 0.55, y0 + h - 2, 130, { dark: a.id === 'sha' ? 0.9 : 0.45, eyes: 'glow' }));
+  if (side === 'L' && S.ch.run) drawAnim('charles', x0 + w / 2, y0 + h + 90, 300, { dark: 0.35, hat: true, faceless: true, eyes: 'human', lean: 0.2 });
+  g.fillStyle = '#24180e'; g.fillRect(x0 + w / 2 - 2, y0, 4, h); g.fillRect(x0, y0 + h / 2 - 2, w, 4);   // caixilho
+  g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(x0, y0, w, h);
   g.restore();
 }
 
@@ -1803,59 +1768,37 @@ function drawDoorway(side) {
 }
 
 function drawDesk(off) {
-  quad([[150, 286], [750, 286], [800, 334], [100, 334]], '#33261a');
-  quad([[100, 334], [800, 334], [800, 360], [100, 360]], '#1d150d');
-  g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(150, 286, 600, 3);
-  // banco de monitores
-  BANK.forEach((cam, i) => {
-    const x = 214 + i * 112, y = 196, w = 104, h = 86;
-    g.fillStyle = '#c4bca4'; g.fillRect(x, y, w, h);                       // gabinete bege dos anos 80
-    g.fillStyle = '#8a8270'; g.fillRect(x, y + h - 14, w, 14);
-    g.fillStyle = '#6a6252'; g.fillRect(x + 36, y + h, 32, 8);
-    g.fillStyle = '#060606'; g.fillRect(x + 7, y + 6, w - 14, h - 24);
-    if (!off) {
-      g.drawImage(THUMB[i], x + 7, y + 6, w - 14, h - 24);
-      g.fillStyle = 'rgba(120,160,140,0.12)'; g.fillRect(x + 7, y + 6, w - 14, h - 24);
-      for (let k = 0; k < 4; k++) { g.fillStyle = `rgba(220,230,220,${Math.random() * 0.12})`; g.fillRect(x + 7, y + 6 + Math.random() * (h - 24), w - 14, 1); }
-      txt(`CAM ${String(cam).padStart(2, '0')}`, x + 10, y + h - 4, 10, '#2a2418');
-      fillEll(Math.floor(performance.now() / 700 + i) % 3 ? '#3aa02a' : '#1a3a14', x + w - 10, y + h - 7, 2, 2);
-    }
+  // as 3 TVs da foto mostram câmeras ao vivo
+  SCR.forEach(([x, y, w, h], i) => {
+    if (off) return;
+    g.drawImage(THUMB[i], x, y, w, h);
+    g.fillStyle = 'rgba(120,160,140,0.14)'; g.fillRect(x, y, w, h);
+    for (let k = 0; k < 4; k++) { g.fillStyle = `rgba(220,230,220,${Math.random() * 0.12})`; g.fillRect(x, y + Math.random() * h, w, 1); }
+    txt(`CAM ${String(BANK[i]).padStart(2, '0')}`, x + 3, y + 9, 8, 'rgba(230,230,210,0.8)');
+    if (Math.floor(performance.now() / 700 + i) % 3) fillEll('#c02010', x + w - 5, y + 5, 1.6, 1.6);
   });
-  // ventilador de mesa girando (o único que se mexe aqui dentro... quase)
+  // ventilador da foto girando
   const fa = performance.now() / 1000 * (off ? 0.3 : 14);
-  g.fillStyle = '#3a3a36'; g.fillRect(685, 296, 30, 6); g.fillRect(697, 268, 6, 30);
-  fillEll('#2a2a26', 700, 262, 19, 19);
-  g.fillStyle = 'rgba(160,160,150,0.55)';
-  for (let k = 0; k < 3; k++) { const an = fa + k * 2.09; fillEll('rgba(170,170,160,0.5)', 700 + Math.cos(an) * 9, 262 + Math.sin(an) * 9, 8, 4, an); }
-  g.strokeStyle = '#6a6a62'; g.lineWidth = 1; g.beginPath(); g.arc(700, 262, 19, 0, 6.28); g.stroke();
-  // a cabeça do Bon em cima do monitor do meio. Ela não estava virada para você quando você chegou.
-  if (IMG.face_bon) {
-    const lookYou = S.monitor || Math.sin(S.time * 0.12) > 0.55;
-    g.save(); g.translate(378, 160);
-    if (!lookYou) g.scale(-1, 1);
-    g.drawImage(IMG.face_bon, -36, 0, 72, 50);
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(-36, 0, 72, 50);
+  for (let k = 0; k < 3; k++) { const an = fa + k * 2.09; fillEll('rgba(150,150,140,0.22)', 183 + Math.cos(an) * 12, 237 + Math.sin(an) * 12, 12, 5, an); }
+  // a cabeça do Bon em cima da TV do meio. Ela não estava aí quando você chegou.
+  if (IMG.face_bon && (S.monitor || Math.sin(S.time * 0.12) > 0.55)) {
+    g.save(); g.translate(388, 204);
+    g.drawImage(IMG.face_bon, -26, 0, 52, 36);
+    g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(-26, 0, 52, 36);
     g.restore();
-    if (lookYou && !off && Math.sin(S.time * 0.9) > 0.3) glints(366, 176, 386, 176, 1.3, 0.75);
+    if (!off && Math.sin(S.time * 0.9) > 0.3) glints(379, 216, 395, 216, 1.1, 0.75);
   }
   // gravador de rolo com as fitas da Susan
   const tp = S.tape.on && !off, ang = performance.now() / 1000 * (tp ? 5 : 0);
-  g.fillStyle = '#2a2620'; g.fillRect(REC.x, REC.y, REC.w, REC.h);
-  [REC.x + 22, REC.x + 64].forEach(cx => {
-    fillEll('#111', cx, REC.y + 16, 13, 13);
-    g.strokeStyle = '#6a665a'; g.lineWidth = 2;
-    for (let k = 0; k < 3; k++) { const an = ang + k * 2.09; g.beginPath(); g.moveTo(cx, REC.y + 16); g.lineTo(cx + Math.cos(an) * 10, REC.y + 16 + Math.sin(an) * 10); g.stroke(); }
+  g.fillStyle = '#1e1b16'; g.fillRect(REC.x, REC.y, REC.w, REC.h);
+  [REC.x + 17, REC.x + 49].forEach(cx => {
+    fillEll('#0a0a0a', cx, REC.y + 12, 10, 10);
+    g.strokeStyle = '#6a665a'; g.lineWidth = 1.5;
+    for (let k = 0; k < 3; k++) { const an = ang + k * 2.09; g.beginPath(); g.moveTo(cx, REC.y + 12); g.lineTo(cx + Math.cos(an) * 8, REC.y + 12 + Math.sin(an) * 8); g.stroke(); }
   });
-  fillEll(tp && Math.floor(performance.now() / 500) % 2 ? '#e02010' : '#3a0a08', REC.x + 43, REC.y + 30, 2.5, 2.5);
-  // telefone de disco, caneca, papéis, plaquinha
-  g.fillStyle = '#1a1612'; g.fillRect(166, 290, 46, 20); fillEll('#1a1612', 189, 288, 22, 6);
-  fillEll('#3a3630', 189, 300, 7, 7);
-  g.fillStyle = '#d0c8b4'; g.fillRect(650, 292, 34, 22);
-  g.save(); g.translate(500, 300); g.rotate(-0.08); g.fillStyle = '#cfc6b0'; g.fillRect(0, 0, 44, 30); g.restore();
-  g.fillStyle = '#7a6a3a'; g.fillRect(420, 316, 72, 12);
-  txt('SEGURANÇA', 456, 326, 10, '#1a1408', 'center');
+  fillEll(tp && Math.floor(performance.now() / 500) % 2 ? '#e02010' : '#3a0a08', REC.x + 33, REC.y + 22, 2, 2);
   // a pelúcia do Rocket nunca está como você deixou
-  sprite('rocket', 762, 304, 52, { rot: S.deskRocket, dark: 0.25 });
+  sprite('rocket', 716, 300, 44, { rot: S.deskRocket, dark: 0.3 });
 }
 
 function drawPanel(side) {

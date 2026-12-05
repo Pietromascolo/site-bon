@@ -58,7 +58,7 @@ Durante a noite, **ESC** (ou o botão **II MENU** no topo) pausa o jogo, inclusi
 Tudo fica salvo no navegador. A dificuldade nova vale a partir da próxima noite.
 
 ## Câmeras (planta: `construcao.png`)
-Fotos novas: CAM 02 salão de festas, CAM 05 escritório do Felix, CAM 08 entrada/balcão, CAM 13 cozinha, CAM 14 banheiros (o HUD e o mini-mapa que vinham nas imagens foram apagados e os logos trocados pelo desenho do Bon).
+Fotos novas: CAM 02 salão de festas, CAM 04 vestiário (locker room), CAM 05 escritório do Felix, CAM 08 entrada/balcão, CAM 13 cozinha, CAM 14 banheiros (o HUD e o mini-mapa que vinham nas imagens foram apagados e os logos trocados pelo desenho do Bon).
 | | | | |
 |---|---|---|---|
 | 01 Showstoppers Stage | 02 Dining Area | 03 Backstage / Maintenance | 04 Employees Only |

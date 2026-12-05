@@ -407,7 +407,7 @@ const ASSETS = ['bon', 'suzie', 'sha', 'charles', 'gbon', 'shadow', 'billy', 'ro
   'face_bon', 'face_suzie', 'face_charles', 'face_gbon', 'stage', 'wall', 'hall', 'lobby',
   'outside', 'poster_logo', 'drawing_scream', 'js_bon', 'js_sha', 'lobby_color',
   'bg_staff.jpg', 'bg_generator.jpg', 'bg_offices.jpg', 'bg_backstage.jpg', 'bg_alley.jpg', 'bg_dining.jpg', 'bg_cyber.jpg', 'office_room.jpg',
-  'cam_bath.jpg', 'cam_kitchen.jpg', 'cam_felix.jpg', 'cam_party.jpg', 'cam_lobby.jpg'];
+  'cam_bath.jpg', 'cam_kitchen.jpg', 'cam_felix.jpg', 'cam_party.jpg', 'cam_lobby.jpg', 'cam_locker.jpg'];
 const IMG = {};
 let loaded = 0;
 ASSETS.forEach(n => {
@@ -415,7 +415,7 @@ ASSETS.forEach(n => {
   const key = n.replace(/\.\w+$/, '');
   im.onload = () => { IMG[key] = im; loaded++; };
   im.onerror = () => { loaded++; console.warn('asset ausente:', n); };
-  im.src = n.includes('.') ? `assets/${n}` : `assets/${n}.png`;
+  im.src = (n.includes('.') ? `assets/${n}` : `assets/${n}.png`) + '?v=11';     // ?v força baixar a imagem nova (o site guarda cache por 7 dias)
 });
 
 // posição dos olhos (fração da largura/altura do sprite), medida nas referências
@@ -760,7 +760,7 @@ const CAMS = [
   { n: 1, id: 'STAGE', name: 'SHOWSTOPPERS STAGE', r: [[507, 220, 1029, 355]] },
   { n: 2, id: 'DINING', name: 'DINING AREA', r: [[437, 355, 1031, 622], [437, 242, 507, 355], [370, 522, 437, 685], [437, 622, 510, 685]] },
   { n: 3, id: 'BACKSTAGE', name: 'BACKSTAGE / MAINTENANCE', r: [[569, 24, 960, 218]] },
-  { n: 4, id: 'STAFF', name: 'EMPLOYEES ONLY', r: [[962, 83, 1157, 220], [1029, 220, 1157, 304]] },
+  { n: 4, id: 'STAFF', name: 'EMPLOYEES ONLY / LOCKER ROOM', r: [[962, 83, 1157, 220], [1029, 220, 1157, 304]] },
   { n: 5, id: 'OFFICES', name: "FELIX'S OFFICE", r: [[147, 522, 368, 658]] },
   { n: 6, id: 'CYBER', name: 'COMPUTER & TECHNICALS', r: [[912, 627, 1112, 685]] },
   { n: 7, id: 'BUNNY', name: 'ART DEPT. / BUNNY SMILES', r: [[452, 688, 741, 843]] },
@@ -1076,7 +1076,7 @@ const SH_SPOTS = {
   9: [{ x: 392, fy: 238, h: 62, a: 0.5 }, { x: 300, fy: 6, h: 70, a: 0.4, flipY: true }],
   10: [{ x: 368, fy: 238, h: 62, a: 0.5 }, { x: 470, fy: 4, h: 70, a: 0.4, flipY: true }],
   3: [{ x: 228, fy: 250, h: 120, a: 0.5 }],
-  4: [{ x: 150, fy: 250, h: 100, a: 0.45 }],
+  4: [{ x: 700, fy: 262, h: 140, a: 0.45 }],
   5: [{ x: 92, fy: 300, h: 170, a: 0.45 }],
   2: [{ x: 650, fy: 290, h: 120, a: 0.5 }],
   13: [{ x: 232, fy: 218, h: 140, a: 0.5 }],
@@ -2163,19 +2163,13 @@ function arcade(x, y, s, title, seed, col) {
 
 /* ------------------------------------------------ CAM 04 — Staff Only Area */
 /* ------------------------------------------------ CAM 04 — Employees Only (vestiário) */
+// CAM 04 — employees only / vestiário
 function roomStaff() {
-  photo('bg_staff', { seed: 44 });
-  // a cabeça do Bon largada no banco, olhando para a lente
-  if (IMG.face_bon) { g.globalAlpha = 0.92; g.drawImage(IMG.face_bon, 342, 150, 78, 54); g.globalAlpha = 1; }
-  if (S.camT > 3 && Math.sin(S.time * 0.8) > 0.4) glints(366, 170, 392, 170, 1.4, 0.7);
-  txt('SOMENTE FUNCIONÁRIOS', 380, 28, 14, 'rgba(220,210,180,0.7)', 'center');
-  const lights = [{ x: 380, y: 90, r: 260, a: flick(0.08) ? 0.9 : 0.35, sy: 1.2 }, { x: 380, y: 200, r: 120, a: 0.5 }];
-  if (animsAt('STAFF').some(a => a.id === 'bon')) {
-    place(anim('bon'), 560, 340, 240, { dark: 0.3, eyes: 'glow', cx: 470 });
-    lights.push({ x: 560, y: 220, r: 110, a: 0.45 });
-  }
+  photo('cam_locker', { seed: 44, tint: 'rgba(22,20,16,0.2)' });
+  // o Bon parado no vão escuro da porta
+  if (animsAt('STAFF').some(a => a.id === 'bon')) place(anim('bon'), 262, 262, 162, { cx: 262 });
   drawShadowSpot(4);
-  lighting(0.86, lights);
+  lighting(0.66, [{ x: 380, y: 40, r: 340, a: flick(0.08) ? 0.85 : 0.35, sy: 0.9 }, { x: 560, y: 140, r: 220, a: 0.5 }]);
 }
 /* ------------------------------------------------ CAM 05 — Felix's Office / contabilidade do Jack Walten */
 /* ------------------------------------------------ CAM 05 — Felix's Office */

@@ -25,10 +25,25 @@ python3 tools/build_assets.py      # requer Pillow
 | Luz esq. / dir. | botão branco | A / D |
 | Câmeras | clicar na sala na planta | 1–9, 0 (=10), ↑ ↓ |
 | Parar a fita da Susan | clicar no gravador da mesa | M |
-| Volume (fica salvo) | menu **SOM** (geral, efeitos, ambiente, fitas, chuvisco) | - / + (geral) |
+| Pausar / menu do jogo | botão **II MENU** no topo da tela | ESC / P |
+| Volume (fica salvo) | **Configurações** (geral, efeitos, ambiente, fitas, chuvisco) | - / + (geral) |
 
 ## Noites
-São **5 noites**, cada uma mais difícil. Na 5ª, a fita acaba.
+São **5 noites**. As noites 1 e 2 são de aprendizado; a partir da **3ª** todos se mexem bem mais e a energia acaba mais rápido. Na 5ª, a fita acaba.
+
+## Menu de pausa e Configurações
+Durante a noite, **ESC** (ou o botão **II MENU** no topo) pausa o jogo, inclusive o som e o relógio. Opções: Continuar · Configurações · Reiniciar noite · Sair para o menu.
+
+**Configurações** (no menu inicial ou na pausa) tem o volume de cada parte do som e a **dificuldade**:
+
+| Dificuldade | Animatrônicos | Gasto de energia |
+|---|---|---|
+| Fácil | 65% | 85% |
+| Normal | 100% | 100% |
+| Difícil | 130% | 112% |
+| Pesadelo | 165% | 125% |
+
+Tudo fica salvo no navegador. A dificuldade nova vale a partir da próxima noite.
 
 ## Câmeras (planta: `construcao.png`)
 | | | | |
@@ -72,5 +87,5 @@ Reverb de prédio vazio, drone grave contínuo, rangidos, pancadas e arrastos di
 - **Billy e Rocket**: largados no backstage. O Rocket nunca está na mesma posição.
 
 ## Depuração
-`?debug` libera as teclas: `F` Gbon no escritório · `G` Shadow · `P` energia em 3% · `T` +1 hora · `C` Charles sai · `H` Sha na porta.
-`?debug&cena=cam1` … `cam16` (com `&odd=text|eyes|cross|balloon|peek|freeze|close` força um evento; `cena=office&odd` vira a câmera do teto, `&pan=0..260` posiciona a visão, `&fecha` baixa a porta esquerda), `office`, `luzL`, `luzR`, `gbon`, `low`, `js_bon`/`js_suzie`/`js_sha`/`js_charles` montam uma cena direto, com a IA parada. Extras: `&ch=0..3` (estágio do Boozoo), `&olhar` (já olhando o palco há tempo), `&raw` (sem filtro).
+`?debug` libera as teclas: `F` Gbon no escritório · `G` Shadow · `O` energia em 3% · `T` +1 hora · `C` Charles sai · `H` Sha na porta.
+`?debug&cena=cam1` … `cam16` (com `&odd=text|eyes|cross|balloon|peek|freeze|close` força um evento; `cena=office&odd` vira a câmera do teto, `&pan=0..260` posiciona a visão, `&fecha` baixa a porta esquerda), `office`, `luzL`, `luzR`, `gbon`, `low`, `menu`, `som` (Configurações), `pausa` (noite 2 pausada), `js_bon`/`js_suzie`/`js_sha`/`js_charles` montam uma cena direto, com a IA parada. Extras: `&ch=0..3` (estágio do Boozoo), `&olhar` (já olhando o palco há tempo), `&raw` (sem filtro).

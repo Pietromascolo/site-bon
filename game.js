@@ -801,10 +801,11 @@ CAMS.forEach(c => { CAMLOC[c.n] = c.id; CAM_NAMES[c.n] = c.name; CAM[c.id] = c.n
 const NIGHT_AI = [null,
   { bon: 1, suzie: 3, sha: 2, ch: 1 },
   { bon: 3, suzie: 5, sha: 4, ch: 4 },
-  { bon: 5, suzie: 7, sha: 7, ch: 7 },
-  { bon: 7, suzie: 10, sha: 10, ch: 10 },
-  { bon: 12, suzie: 15, sha: 15, ch: 16 },
+  { bon: 8, suzie: 10, sha: 10, ch: 10 },     // da noite 3 em diante, o jogo aperta de verdade
+  { bon: 12, suzie: 14, sha: 14, ch: 15 },
+  { bon: 16, suzie: 18, sha: 18, ch: 19 },
 ];
+const DIFFS = [{ name: 'FÁCIL', ai: 0.65, drain: 0.85 }, { name: 'NORMAL', ai: 1, drain: 1 }, { name: 'DIFÍCIL', ai: 1.3, drain: 1.12 }, { name: 'PESADELO', ai: 1.65, drain: 1.25 }];
 const NIGHT_LINES = [null,
   'Bem-vindo à Bon\'s Burgers. Vigie o palco do Charles. Feche as portas. Poupe energia.',
   'Se a Sha parar na sua porta, mantenha a porta fechada. Ela tem paciência. Você não precisa ter.',
@@ -838,6 +839,8 @@ function setSnd(k, v) {
   else if (AU.a && k !== 'chuvisco' && k !== 'ambiente') AU.blip();
 }
 const setVol = v => setSnd('geral', v);
+const CFG = { diff: clamp(store.get('bonDiff', 1), 0, DIFFS.length - 1), from: 'menu' };
+function openConfig(from) { CFG.from = from; setMode('config'); AU.blip(); }
 const VOL = { get step() { return SND.geral; } };
 let modeT = 0;
 let postOff = false;         // canvas "contaminado" (aberto via file://) → sem filtro por pixel
@@ -845,7 +848,8 @@ let postOff = false;         // canvas "contaminado" (aberto via file://) → se
 function setMode(m) { mode = m; modeT = 0; }
 
 function newNight(n) {
-  const ai = NIGHT_AI[Math.min(n, 5)];
+  const base = NIGHT_AI[Math.min(n, 5)], dm = DIFFS[CFG.diff].ai, ai = {};
+  for (const k in base) ai[k] = Math.min(20, Math.round(base[k] * dm));
   const mk = (id, path, side, ai, iv, back) => ({ id, loc: path[0], path, side, ai, iv, back, tm: rand(2, 6), inside: false, inT: 0, seen: false, wait: 0, need: 0, breT: 2, sobT: 3, tilt: 0 });
   S = {
     night: n, time: 0, hour: 0, power: 100, usage: 1, drain: 0,
@@ -1162,7 +1166,9 @@ function update(dt) {
 
   if (mode === 'loading') {
     if (loaded >= ASSETS.length) { buildVariants(); setMode('menu'); if (DEBUG) debugScene(); }
-  } else if (mode === 'menu' || mode === 'sound') {
+  } else if (mode === 'pause') {
+    fx.floor = 0; fx.static = 0; fx.glitch = 0;
+  } else if (mode === 'menu' || mode === 'config') {
     fx.floor = 0.03; fx.sat = 0.95;
     if (Math.random() < 0.004) fx.glitch = 0.6;
     if (AU.a) AU.vol('amb', 0.35, 0.5);
@@ -1206,7 +1212,7 @@ function updatePlay(dt) {
 
   if (!S.po) {
     S.usage = 1 + (S.doors.L ? 1 : 0) + (S.doors.R ? 1 : 0) + (S.lights.L || S.lights.R ? 1 : 0) + (S.monitor ? 1 : 0);
-    S.drain = 0.16 + (S.usage - 1) * 0.14 + (S.night - 1) * 0.012;
+    S.drain = (0.16 + (S.usage - 1) * 0.14 + (S.night - 1) * 0.02) * DIFFS[CFG.diff].drain;
     S.power -= S.drain * dt;
     if (S.power <= 0) startPowerOut();
   }
@@ -1394,7 +1400,8 @@ function debugScene() {
   const sc = new URLSearchParams(location.search).get('cena');
   if (!sc) return;
   if (sc === 'menu') return;
-  if (sc === 'som') { setMode('sound'); return; }
+  if (sc === 'som') { setMode('config'); return; }
+  if (sc === 'pausa') { newNight(2); setMode('pause'); return; }
   newNight(1); setMode('play');
   S.tape.on = false;
   if (/[?&]olhar/.test(location.search)) S.watchT = 12;
@@ -2620,6 +2627,7 @@ function drawHUD() {
   osd(`${hr === 0 ? 12 : hr} AM`, W - 24, 38, 34, 'right');
   osd(`NOITE ${S.night}`, W - 24, 58, 18, 'right', '#dcd8c8');
   txt('CYBERFUN TECH · SEG-73', W / 2, 20, 13, 'rgba(216,212,192,0.55)', 'center');
+  if (mode === 'play') drawPauseBtn();
   if (!camUp()) osd(`OCT. 14 1985   ${clockStr()}`, 20, 26, 15, 'left', 'rgba(244,242,234,0.75)');
   drawSubs();
   if (!S.po) drawBattery(20, camUp() ? H - 58 : H - 52);
@@ -2660,48 +2668,99 @@ function drawMenu() {
   drawAnim('bon', 520, 372, 300, { dark: 0.45, tilt: Math.sin(tb * 0.4) * 0.12 + 0.1, nod: 0.6, eyes: Math.sin(tb * 0.3) > 0.7 ? 'human' : 'glow', look: [-0.6, 0.1] });
   const items = [{ label: 'NOVA NOITE', start: true, act: () => startNight(1) }];
   if (saved > 1) items.push({ label: `CONTINUAR  -  NOITE ${saved}`, start: true, act: () => startNight(saved) });
-  items.push({ label: 'SOM', act: () => { setMode('sound'); AU.blip(); } });
+  items.push({ label: 'CONFIGURAÇÕES', act: () => openConfig('menu') });
   menuBtns = items.map((it, i) => ({ ...it, x: 36, y: 170 + i * 36, w: 260, h: 30 }));
   menuBtns.forEach(b => {
     const hov = mouse.x > b.x && mouse.x < b.x + b.w && mouse.y > b.y && mouse.y < b.y + b.h;
     txt((hov ? '> ' : '  ') + b.label, b.x, b.y + 22, 28, hov ? '#ffffff' : '#a8a490');
   });
-  txt('Q/E portas · A/D luzes · ESPAÇO monitor · 1-9 câmeras · - + volume', 36, H - 58, 15, '#77735f');
+  txt('Q/E portas · A/D luzes · ESPAÇO monitor · 1-9 câmeras · ESC pausa', 36, H - 58, 15, '#77735f');
   if (postOff) txt('Abra via http://localhost para o filtro VHS completo.', 36, H - 40, 14, '#a83a2a');
   txt('Fan game não oficial. The Walten Files © Martin Walls. Sem afiliação.', 36, H - 20, 14, '#55513f');
   if (Math.floor(performance.now() / 700) % 2) txt('PLAY ▶', W - 90, 30, 22, '#d8d4c0');
 }
 
+// o jogo congelado atrás dos menus
+function drawPlayFrame() {
+  if (!S) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); return; }
+  if (camUp()) drawCamera(); else { drawOffice(); if (S.monA > 0) drawMonitorFlip(); }
+  drawHUD();
+}
+function pauseGame() {
+  if (mode !== 'play' || S.po) return;
+  setMode('pause'); AU.blip();
+  if (AU.a) AU.a.suspend();
+}
+function resumeGame() {
+  setMode('play');
+  if (AU.a) { AU.a.resume(); AU.vol('amb', 1, 0.3); }
+}
+function drawPause() {
+  drawPlayFrame();
+  g.fillStyle = 'rgba(0,0,0,0.72)'; g.fillRect(0, 0, W, H);
+  osd('II  PAUSE', 36, 70, 40);
+  txt(`NOITE ${S.night}  ·  ${clockStr()}  ·  ${DIFFS[CFG.diff].name}`, 38, 96, 16, '#a8a490');
+  const items = [
+    ['CONTINUAR', resumeGame],
+    ['CONFIGURAÇÕES', () => openConfig('pause')],
+    ['REINICIAR NOITE', () => { if (AU.a) AU.a.resume(); startNight(S.night); }],
+    ['SAIR PARA O MENU', () => { if (AU.a) AU.a.resume(); AU.vol('amb', 0.35, 0.3); AU.roomTone(null); setMode('menu'); fx.static = 1; }],
+  ];
+  menuBtns = items.map(([label, act], i) => ({ label, act, x: 36, y: 128 + i * 38, w: 300, h: 32 }));
+  menuBtns.forEach(b => {
+    const hov = mouse.x > b.x && mouse.x < b.x + b.w && mouse.y > b.y && mouse.y < b.y + b.h;
+    txt((hov ? '> ' : '  ') + b.label, b.x, b.y + 24, 28, hov ? '#ffffff' : '#a8a490');
+  });
+  txt('ESC continua', 36, H - 20, 14, '#55513f');
+}
+// botão de menu no topo da tela durante a noite
+const PBTN = { x: W / 2 - 46, y: 26, w: 92, h: 18 };
+function drawPauseBtn() {
+  const hov = mouse.x > PBTN.x && mouse.x < PBTN.x + PBTN.w && mouse.y > PBTN.y && mouse.y < PBTN.y + PBTN.h;
+  g.fillStyle = hov ? 'rgba(220,220,200,0.35)' : 'rgba(0,0,0,0.45)'; g.fillRect(PBTN.x, PBTN.y, PBTN.w, PBTN.h);
+  g.strokeStyle = 'rgba(220,220,200,0.5)'; g.lineWidth = 1; g.strokeRect(PBTN.x + 0.5, PBTN.y + 0.5, PBTN.w - 1, PBTN.h - 1);
+  txt('II  MENU  [ESC]', W / 2, PBTN.y + 13, 11, '#ece8d4', 'center');
+}
+
 // menu SOM: um controle para cada tipo de som
 function drawSound() {
-  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  if (IMG.outside) { g.globalAlpha = 0.25; g.drawImage(IMG.outside, 140, -20, 520, 390); g.globalAlpha = 1; }
-  g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, 0, W, H);
-  txt('SOM', 36, 70, 48, '#e8e0c8');
-  txt('use fones de ouvido. ajuste até o susto doer na medida certa.', 36, 94, 15, '#77735f');
+  if (CFG.from === 'pause') drawPlayFrame();
+  else if (IMG.outside) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalAlpha = 0.25; g.drawImage(IMG.outside, 140, -20, 520, 390); g.globalAlpha = 1; }
+  g.fillStyle = 'rgba(0,0,0,0.78)'; g.fillRect(0, 0, W, H);
+  txt('CONFIGURAÇÕES', 36, 46, 36, '#e8e0c8');
   menuBtns = [];
-  SND_ROWS.forEach(([k, label], i) => {
-    const y = 118 + i * 38, b = { x: 36, y, w: 568, h: 32, k };
-    b.act = p => setSnd(k, p.x < 336 ? SND[k] - 1 : p.x > 500 ? SND[k] + 1 : Math.ceil((p.x - 350) / 14));
+  const hovOf = b => mouse.x > b.x && mouse.x < b.x + b.w && mouse.y > b.y && mouse.y < b.y + b.h;
+  const row = (y, label, val, act, bars) => {
+    const b = { x: 36, y, w: 568, h: 27, act };
     menuBtns.push(b);
-    const hov = mouse.x > b.x && mouse.x < b.x + b.w && mouse.y > b.y && mouse.y < b.y + b.h, c = hov ? '#ffffff' : '#a8a490';
-    txt(label, 36, y + 22, 22, c);
-    txt('◀', 316, y + 22, 22, c);
-    for (let n = 0; n < 10; n++) { g.fillStyle = n < SND[k] ? (hov ? '#fff' : '#d8d4c0') : 'rgba(216,212,192,0.16)'; g.fillRect(350 + n * 14, y + 8, 10, 16); }
-    txt(`▶  ${SND[k] * 10}%`, 500, y + 22, 22, c);
+    const c = hovOf(b) ? '#ffffff' : '#a8a490';
+    txt(label, 36, y + 21, 20, c);
+    txt('◀', 316, y + 21, 20, c);
+    if (bars !== undefined) for (let n = 0; n < 10; n++) { g.fillStyle = n < bars ? (hovOf(b) ? '#fff' : '#d8d4c0') : 'rgba(216,212,192,0.16)'; g.fillRect(350 + n * 14, y + 8, 10, 15); }
+    else txt(val, 420, y + 21, 20, c, 'center');
+    txt(bars !== undefined ? `▶  ${val}` : '▶', 500, y + 21, 20, c);
+  };
+  txt('SOM', 36, 68, 14, '#77735f');
+  SND_ROWS.forEach(([k, label], i) =>
+    row(72 + i * 28, label, `${SND[k] * 10}%`, p => setSnd(k, p.x < 336 ? SND[k] - 1 : p.x > 500 ? SND[k] + 1 : Math.ceil((p.x - 350) / 14)), SND[k]));
+  const dy = 72 + SND_ROWS.length * 28 + 20;
+  txt('JOGO', 36, dy - 6, 14, '#77735f');
+  row(dy, 'DIFICULDADE', DIFFS[CFG.diff].name, p => {
+    CFG.diff = (CFG.diff + (p.x < 420 ? DIFFS.length - 1 : 1)) % DIFFS.length;
+    store.set('bonDiff', CFG.diff); AU.blip();
   });
-  const back = { x: 36, y: 118 + SND_ROWS.length * 38 + 14, w: 200, h: 30, act: () => { setMode('menu'); AU.blip(); } };
+  txt(CFG.from === 'pause' ? 'vale a partir da próxima noite' : 'muda quantos se mexem e o gasto de energia', 36, dy + 46, 13, '#77735f');
+  const back = { x: 36, y: dy + 54, w: 200, h: 30, act: () => { setMode(CFG.from); AU.blip(); } };
   menuBtns.push(back);
-  const bh = mouse.x > back.x && mouse.x < back.x + back.w && mouse.y > back.y && mouse.y < back.y + back.h;
-  txt((bh ? '> ' : '  ') + 'VOLTAR', back.x, back.y + 22, 26, bh ? '#fff' : '#a8a490');
-  txt('ESC volta · - + mudam o volume geral', 36, H - 24, 14, '#55513f');
+  txt((hovOf(back) ? '> ' : '  ') + 'VOLTAR', back.x, back.y + 22, 24, hovOf(back) ? '#fff' : '#a8a490');
+  txt('ESC volta · - + mudam o volume geral', 36, H - 10, 14, '#55513f');
 }
 
 function drawIntro() {
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   const a = clamp(Math.min(modeT, 4.5 - modeT), 0, 1);
   txt('12:00 AM', W / 2, H / 2 - 20, 48, '#ece8d4', 'center', a);
-  txt(`NOITE ${S.night}`, W / 2, H / 2 + 16, 30, '#a83a2a', 'center', a);
+  txt(`NOITE ${S.night}  ·  ${DIFFS[CFG.diff].name}`, W / 2, H / 2 + 16, 30, '#a83a2a', 'center', a);
   wrapText(NIGHT_LINES[Math.min(S.night, 5)], W / 2, H / 2 + 60, 460, 18, '#a8a490', a);
 }
 
@@ -2886,7 +2945,8 @@ function render() {
   switch (mode) {
     case 'loading': drawLoading(); break;
     case 'menu': drawMenu(); break;
-    case 'sound': drawSound(); break;
+    case 'config': drawSound(); break;
+    case 'pause': drawPause(); break;
     case 'intro': drawIntro(); break;
     case 'play':
       if (camUp()) drawCamera();
@@ -2928,7 +2988,7 @@ screen.addEventListener('pointerdown', e => {
 });
 
 function handleClick(p, type) {
-  if (mode === 'menu' || mode === 'sound') {
+  if (mode === 'menu' || mode === 'config' || mode === 'pause') {
     const b = menuBtns.find(b => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h);
     if (b) b.act(p);
     return;
@@ -2942,6 +3002,7 @@ function handleClick(p, type) {
   if (mode === 'crash') { if (modeT > 4) exitCrash(); return; }
   if (mode !== 'play') return;
 
+  if (p.x > PBTN.x && p.x < PBTN.x + PBTN.w && p.y > PBTN.y && p.y < PBTN.y + PBTN.h) { pauseGame(); return; }
   if (inBar(p) && type !== 'mouse') { setMonitor(!S.monitor); return; }
   if (camUp()) {
     const c = camAt(p);
@@ -2963,7 +3024,9 @@ window.addEventListener('keydown', e => {
   if (mode === 'crash') { if (modeT > 4) exitCrash(); return; }
   if (e.key === '-' || e.key === '_') { setVol(VOL.step - 1); return; }
   if (e.key === '+' || e.key === '=') { setVol(VOL.step + 1); return; }
-  if (mode === 'sound' && (e.key === 'Escape' || e.key === 'Enter')) { setMode('menu'); return; }
+  if (mode === 'config' && (e.key === 'Escape' || e.key === 'Enter')) { setMode(CFG.from); return; }
+  if (mode === 'pause' && (e.key === 'Escape' || e.key === 'p' || e.key === 'P')) { resumeGame(); return; }
+  if (mode === 'play' && (e.key === 'Escape' || e.key === 'p' || e.key === 'P')) { pauseGame(); return; }
   if (mode === 'menu' && (e.key === 'Enter' || e.key === ' ')) { menuBtns.filter(b => b.start).pop()?.act(); return; }
   if (mode !== 'play') return;
   const k = e.key.toLowerCase();
@@ -2980,7 +3043,7 @@ window.addEventListener('keydown', e => {
   if (DEBUG) {
     if (k === 'f') { S.gb.done = false; spawnGbon(); }
     if (k === 'g') spawnShadow(SH_SPOTS[S.cam] ? S.cam : CAM.HALLB);
-    if (k === 'p') S.power = 3;
+    if (k === 'o') S.power = 3;
     if (k === 't') S.time += HOUR;
     if (k === 'c') S.ch.stage = 3;
     if (k === 'h') moveTo(anim('sha'), 'RDOOR');

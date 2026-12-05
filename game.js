@@ -54,7 +54,8 @@ const AU = {
     const a = this.a = new AC();
     const comp = a.createDynamicsCompressor();
     comp.threshold.value = -14; comp.knee.value = 6; comp.ratio.value = 5;
-    comp.connect(a.destination);
+    const out = a.createGain(); out.gain.value = 0.4; // volume geral do jogo (1 = original)
+    comp.connect(out); out.connect(a.destination);
     this.master = a.createGain(); this.master.gain.value = 0.9; this.master.connect(comp);
 
     const len = a.sampleRate * 2;
@@ -738,27 +739,50 @@ function lowres() {
 /* =====================================================================
    ESTADO
    ===================================================================== */
-// câmeras seguindo a planta da pizzaria ("PROPERTY OF BUNNY SMILES INC / CYBERFUN TECH 1973")
-// r = retângulo da sala na planta original (640x480), usado para desenhar o mapa
+// câmeras seguindo a planta de construcao.png ("FLOOR PLAN / FAN RECONSTRUCTION")
+// r = retângulos da sala nas coordenadas da planta (1536x1024), usados no mapa e no clique
 const CAMS = [
-  { n: 1, id: 'STAGE', name: 'SHOW STAGE', r: [230, 215, 385, 262] },
-  { n: 2, id: 'DINING', name: 'DINING AREA', r: [230, 262, 385, 325] },
-  { n: 3, id: 'BACKSTAGE', name: 'BACKSTAGE', r: [230, 148, 330, 215] },
-  { n: 4, id: 'STAFF', name: 'STAFF ONLY AREA', r: [120, 160, 230, 252] },
-  { n: 5, id: 'OFFICES', name: "FELIX'S OFFICE / CONTABILIDADE", r: [330, 150, 430, 212] },
-  { n: 6, id: 'CYBER', name: 'COMPUTER & TECHNICALS', r: [430, 150, 482, 240] },
-  { n: 7, id: 'BUNNY', name: 'BUNNY SMILES AREA', r: [385, 212, 430, 255] },
-  { n: 8, id: 'LOBBY', name: 'ENTRANCE / LOBBY', r: [482, 150, 580, 255] },
-  { n: 9, id: 'HALLB', name: 'HALLWAY B', r: [105, 255, 230, 305] },
-  { n: 10, id: 'HALLA', name: 'HALLWAY A', r: [385, 255, 520, 300] },
-  { n: 11, id: 'GAME', name: 'GAME ZONE · PALCO DO BOOZOO', r: [105, 305, 230, 450] },
-  { n: 12, id: 'GENERATOR', name: 'GENERATOR', r: [25, 232, 100, 300] },
-  { n: 13, id: 'KITCHEN', name: 'KITCHEN', r: [280, 345, 385, 445] },
-  { n: 14, id: 'BATH', name: 'RESTROOMS', r: [385, 300, 490, 405] },
-  { n: 15, id: 'ALLEY', name: 'BACK ALLEY', r: [230, 345, 280, 450] },
-  { n: 16, id: 'PARKING', name: 'CUSTOMER PARKING', r: [120, 96, 580, 140] },
+  { n: 1, id: 'STAGE', name: 'SHOWSTOPPERS STAGE', r: [[507, 220, 1029, 355]] },
+  { n: 2, id: 'DINING', name: 'DINING AREA', r: [[437, 355, 1031, 622], [437, 242, 507, 355], [370, 522, 437, 685], [437, 622, 510, 685]] },
+  { n: 3, id: 'BACKSTAGE', name: 'BACKSTAGE / MAINTENANCE', r: [[569, 24, 960, 218]] },
+  { n: 4, id: 'STAFF', name: 'EMPLOYEES ONLY', r: [[962, 83, 1157, 220], [1029, 220, 1157, 304]] },
+  { n: 5, id: 'OFFICES', name: "FELIX'S OFFICE", r: [[147, 522, 368, 658]] },
+  { n: 6, id: 'CYBER', name: 'COMPUTER & TECHNICALS', r: [[912, 627, 1112, 685]] },
+  { n: 7, id: 'BUNNY', name: 'ART DEPT. / BUNNY SMILES', r: [[452, 688, 741, 843]] },
+  { n: 8, id: 'LOBBY', name: 'LOBBY', r: [[743, 688, 1015, 865]] },
+  { n: 9, id: 'HALLB', name: 'HALLWAY B', r: [[1033, 437, 1181, 520], [1033, 520, 1112, 625], [1033, 306, 1117, 437]] },
+  { n: 10, id: 'HALLA', name: 'HALLWAY A', r: [[510, 625, 910, 685]] },
+  { n: 11, id: 'GAME', name: 'GAME ZONE / POKER MAZE', r: [[147, 296, 435, 520]] },
+  { n: 12, id: 'GENERATOR', name: 'GENERATOR ROOM', r: [[1249, 90, 1459, 263]] },
+  { n: 13, id: 'KITCHEN', name: 'KITCHEN', r: [[1181, 357, 1398, 622]] },
+  { n: 14, id: 'BATH', name: 'RESTROOMS', r: [[263, 692, 450, 843]] },
+  { n: 15, id: 'ALLEY', name: 'BACK ALLEY', r: [[1404, 440, 1500, 590]] },
+  { n: 16, id: 'PARKING', name: 'ENTRANCE / PARKING', r: [[743, 870, 1015, 940]] },
 ];
-const OFFICE_R = [280, 325, 345, 345];
+const OFFICE_R = [1017, 690, 1250, 843];   // SECURITY (você)
+// paredes da planta: [x0, y0, x1, y1, ...] em linha contínua (vãos = portas)
+const WALLS = [
+  [569, 218, 569, 24, 960, 24, 960, 115], [960, 150, 960, 218],                                       // backstage
+  [960, 83, 1157, 83, 1157, 183], [1157, 215, 1157, 304, 1097, 304], [1057, 304, 1029, 304],            // employees only
+  [1157, 183, 1249, 183], [1157, 215, 1249, 215],                                                       // passagem do gerador
+  [1249, 183, 1249, 90, 1459, 90, 1459, 263, 1249, 263, 1249, 215],                                     // generator
+  [507, 270, 507, 220, 1029, 220, 1029, 355, 995, 355], [507, 295, 507, 355, 545, 355],                   // palco
+  [583, 222, 583, 296, 640, 318, 768, 330, 896, 318, 956, 296, 956, 222],                                // borda do palco
+  [507, 242, 435, 242, 435, 400], [435, 430, 435, 520, 147, 520], [147, 395, 147, 296, 435, 296], [147, 425, 147, 658], // game zone
+  [147, 658, 368, 658], [368, 520, 368, 560], [368, 590, 368, 685],                                      // felix
+  [1031, 355, 1031, 622, 890, 622], [855, 622, 480, 622],                                                // salão
+  [1117, 304, 1117, 435], [1031, 435, 1057, 435], [1097, 435, 1181, 435], [1031, 520, 1057, 520], [1097, 520, 1181, 520], // hallway b
+  [1112, 520, 1112, 688],
+  [1181, 460, 1181, 357, 1398, 357, 1398, 500], [1398, 530, 1398, 622, 1112, 622], [1181, 500, 1181, 622], // kitchen
+  [1250, 622, 1250, 690],
+  [510, 622, 510, 685], [910, 622, 910, 685], [350, 688, 515, 688], [545, 688, 780, 688], [875, 685, 1112, 685], // hallway a
+  [263, 692, 263, 843, 765, 843], [263, 692, 450, 692, 450, 710], [450, 740, 450, 843], [352, 692, 352, 735],  // banheiros
+  [741, 688, 741, 843],                                                                                    // art department
+  [765, 843, 765, 866, 833, 866, 833, 836, 918, 836, 918, 866, 988, 866, 988, 843, 1250, 843],             // entrada
+  [1015, 685, 1015, 843], [1112, 690, 1250, 690, 1250, 843],                                               // security
+];
+// câmeras marcadas na planta: [x, y, ângulo em graus da direção que apontam]
+const CAM_MARKS = [[530, 250, 35], [1008, 270, 145], [398, 626, 40], [784, 709, 130], [966, 820, 235], [1220, 722, 150]];
 const CAMLOC = {}, CAM_NAMES = {}, CAM = {};
 CAMS.forEach(c => { CAMLOC[c.n] = c.id; CAM_NAMES[c.n] = c.name; CAM[c.id] = c.n; });
 const NIGHT_AI = [null,
@@ -2353,13 +2377,12 @@ const ROOMS = {
   1: roomStage, 2: roomDining, 3: roomBackstage, 4: roomStaff, 5: roomOffices, 6: roomCyber, 7: roomBunny, 8: roomLobby,
   9: roomHallB, 10: roomHallA, 11: roomCharles, 12: roomGenerator, 13: roomKitchen, 14: roomBath, 15: roomAlley, 16: roomParking,
 };
-// mapa baseado na planta da Bon's Burgers (Hallway A à direita, B à esquerda)
 // mapa: planta da pizzaria reduzida no canto do monitor
-const MAP = { x: 426, y: 220, k: 0.36, ox: 20, oy: 92 };
+const MAP = { x: 407, y: 202, k: 0.163, ox: 130, oy: 15 };
 const mp = (px, py) => [MAP.x + (px - MAP.ox) * MAP.k, MAP.y + (py - MAP.oy) * MAP.k];
 function camAt(p) {
-  for (const c of CAMS) {
-    const [x0, y0] = mp(c.r[0], c.r[1]), [x1, y1] = mp(c.r[2], c.r[3]);
+  for (const c of CAMS) for (const r of c.r) {
+    const [x0, y0] = mp(r[0], r[1]), [x1, y1] = mp(r[2], r[3]);
     if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1) return c;
   }
   return null;
@@ -2405,23 +2428,57 @@ function drawCamUI() {
 }
 
 function drawMap() {
-  const [ax, ay] = mp(14, 86), [bx, by] = mp(592, 458);
-  g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(ax, ay - 13, bx - ax, by - ay + 13);
+  const [ax, ay] = mp(115, 5), [bx, by] = mp(1518, 948);
+  g.fillStyle = 'rgba(0,0,0,0.72)'; g.fillRect(ax, ay - 13, bx - ax, by - ay + 13);
   g.strokeStyle = 'rgba(244,242,234,0.55)'; g.lineWidth = 1; g.strokeRect(ax + 0.5, ay - 12.5, bx - ax - 1, by - ay + 12);
   const hov = camAt(mouse);
-  osd(hov ? `CAM ${String(hov.n).padStart(2, '0')}  ${hov.name}` : "BON'S BURGERS · PLANTA", ax + 4, ay - 3, 10);
+  osd(hov ? `CAM ${String(hov.n).padStart(2, '0')}  ${hov.name}` : "BON'S BURGERS · FLOOR PLAN", ax + 4, ay - 3, 10);
   for (const c of CAMS) {
-    const [x0, y0] = mp(c.r[0], c.r[1]), [x1, y1] = mp(c.r[2], c.r[3]), on = c.n === S.cam;
-    g.fillStyle = on ? 'rgba(244,236,170,0.4)' : hov === c ? 'rgba(244,242,234,0.16)' : 'rgba(244,242,234,0.04)';
-    g.fillRect(x0, y0, x1 - x0, y1 - y0);
-    g.strokeStyle = on ? '#f4ecaa' : 'rgba(244,242,234,0.6)';
-    g.strokeRect(x0 + 0.5, y0 + 0.5, x1 - x0 - 1, y1 - y0 - 1);
-    txt(String(c.n).padStart(2, '0'), x0 + 3, y0 + 9, 9, on ? '#fff8c0' : 'rgba(244,242,234,0.85)');
+    const on = c.n === S.cam;
+    g.fillStyle = on ? 'rgba(244,236,170,0.45)' : hov === c ? 'rgba(244,242,234,0.2)' : 'rgba(244,242,234,0.05)';
+    for (const r of c.r) {
+      const [x0, y0] = mp(r[0], r[1]), [x1, y1] = mp(r[2], r[3]);
+      g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    }
   }
+  // mesas do salão
+  g.fillStyle = 'rgba(244,242,234,0.28)';
+  for (const tx of [560, 648, 742, 842, 930]) for (const ty of [411, 486, 563]) {
+    const [x, y] = mp(tx, ty); g.fillRect(x - 2, y - 2, 4, 4);
+  }
+  // paredes
+  g.strokeStyle = 'rgba(244,242,234,0.85)'; g.lineWidth = 1;
+  g.beginPath();
+  for (const w of WALLS) for (let i = 0; i < w.length; i += 2) {
+    const [x, y] = mp(w[i], w[i + 1]);
+    if (i) g.lineTo(x, y); else g.moveTo(x, y);
+  }
+  g.stroke();
+  // áreas externas tracejadas; depois, o aviso KEEP OUT do gerador
+  g.save(); g.setLineDash([2, 2]); g.strokeStyle = 'rgba(244,242,234,0.5)';
+  for (const c of CAMS) if (c.id === 'ALLEY' || c.id === 'PARKING') {
+    const [x0, y0] = mp(c.r[0][0], c.r[0][1]), [x1, y1] = mp(c.r[0][2], c.r[0][3]);
+    g.strokeRect(x0 + 0.5, y0 + 0.5, x1 - x0 - 1, y1 - y0 - 1);
+  }
+  g.restore();
+  const [kx, ky] = mp(1308, 212), [kx1, ky1] = mp(1408, 245);
+  g.strokeStyle = '#b8403a'; g.strokeRect(kx, ky, kx1 - kx, ky1 - ky);
   const [ox0, oy0] = mp(OFFICE_R[0], OFFICE_R[1]), [ox1, oy1] = mp(OFFICE_R[2], OFFICE_R[3]);
-  g.fillStyle = Math.floor(performance.now() / 600) % 2 ? '#c8301e' : '#6a140c';
-  g.fillRect(ox0, oy0, ox1 - ox0, oy1 - oy0);
-  txt('VOCÊ', (ox0 + ox1) / 2, oy1 - 1, 8, '#fff', 'center');
+  g.fillStyle = Math.floor(performance.now() / 600) % 2 ? 'rgba(200,48,30,0.85)' : 'rgba(106,20,12,0.85)';
+  g.fillRect(ox0 + 1, oy0 + 1, ox1 - ox0 - 2, oy1 - oy0 - 2);
+  txt('VOCÊ', (ox0 + ox1) / 2, (oy0 + oy1) / 2 + 3, 9, '#fff', 'center');
+  // câmeras da planta
+  g.fillStyle = '#f4f2ea';
+  for (const [px, py, deg] of CAM_MARKS) {
+    const [x, y] = mp(px, py), t = deg * Math.PI / 180;
+    g.beginPath();
+    for (const [d, l] of [[0, 3.2], [2.4, 2.8], [-2.4, 2.8]]) g.lineTo(x + Math.cos(t + d) * l, y + Math.sin(t + d) * l);
+    g.fill();
+  }
+  for (const c of CAMS) {
+    const [x0, y0] = mp(c.r[0][0], c.r[0][1]), [x1, y1] = mp(c.r[0][2], c.r[0][3]);
+    osd(String(c.n).padStart(2, '0'), (x0 + x1) / 2, (y0 + y1) / 2 + 3, 10, 'center', c.n === S.cam ? '#fff8c0' : '#f4f2ea');
+  }
 }
 
 /* =====================================================================

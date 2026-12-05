@@ -26,13 +26,13 @@ python3 tools/build_assets.py      # requer Pillow
 | Câmeras | clicar na sala na planta | 1–9, 0 (=10), ↑ ↓ |
 | Parar a fita da Susan | clicar no gravador da mesa | M |
 
-## Câmeras (planta oficial: Bunny Smiles Inc. / CyberFun Tech 1973)
+## Câmeras (planta: `construcao.png`)
 | | | | |
 |---|---|---|---|
-| 01 Show Stage | 02 Dining Area | 03 Backstage | 04 Staff Only Area |
-| 05 Felix's Office / Contabilidade | 06 Computer & Technicals | 07 Bunny Smiles Area | 08 Entrance / Lobby |
-| 09 Hallway B (porta esq.) | 10 Hallway A (porta dir.) | 11 Game Zone · Palco do Boozoo | 12 Generator |
-| 13 Kitchen (só áudio) | 14 Restrooms | 15 Back Alley | 16 Customer Parking |
+| 01 Showstoppers Stage | 02 Dining Area | 03 Backstage / Maintenance | 04 Employees Only |
+| 05 Felix's Office | 06 Computer & Technicals | 07 Art Dept. / Bunny Smiles | 08 Lobby |
+| 09 Hallway B (porta esq.) | 10 Hallway A (porta dir.) | 11 Game Zone / Poker Maze | 12 Generator Room |
+| 13 Kitchen (só áudio) | 14 Restrooms | 15 Back Alley | 16 Entrance / Parking |
 
 Rotas: **Bon** Stage → Backstage → Staff Only → Hallway B · **Suzie** Stage → Bunny Smiles → Computer & Technicals → Lobby → Hallway A · **Sha** Kitchen → Restrooms → Hallway A · **Boozoo** Game Zone → Hallway B (correndo).
 

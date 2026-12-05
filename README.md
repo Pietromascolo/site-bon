@@ -33,12 +33,18 @@ python3 tools/build_assets.py      # requer Pillow
 | 01 Showstoppers Stage | 02 Dining Area | 03 Backstage / Maintenance | 04 Employees Only |
 | 05 Felix's Office | 06 Computer & Technicals | 07 Art Dept. / Bunny Smiles | 08 Lobby |
 | 09 Hallway B (porta esq.) | 10 Hallway A (porta dir.) | 11 Game Zone / Poker Maze | 12 Generator Room |
-| 13 Kitchen (só áudio) | 14 Restrooms | 15 Back Alley | 16 Entrance / Parking |
+| 13 Kitchen | 14 Restrooms | 15 Back Alley | 16 Entrance / Parking |
 
 Rotas: **Bon** Stage → Backstage → Staff Only → Hallway B · **Suzie** Stage → Bunny Smiles → Computer & Technicals → Lobby → Hallway A · **Sha** Kitchen → Restrooms → Hallway A · **Boozoo** Game Zone → Hallway B (correndo).
 
 ## Visual
-Fita VHS colorida no estilo das fitas de *The Walten Files*: cor escorrendo e borrada, sombras azul-arroxeadas, pretos leitosos, faixa de tracking rolando e texto de tela de videocassete. Os animatrônicos às vezes estão de costas e **viram a cabeça para a lente** quando você abre a câmera, podem aparecer **colados na câmera** ou com a cabeça quebrada de lado, e tremem como se faltassem quadros na fita.
+Fita de camcorder dos anos 80, no espírito de *The Walten Files*: cor quente e saturada, pretos leitosos, croma escorrendo, pouco chuvisco (ele só aparece em momentos de susto) e um zoom que "respira". As salas são visíveis de propósito: o medo vem do que está nelas.
+
+Os animatrônicos balançam devagar, às vezes estão de costas e **viram a cabeça para a lente** quando você abre a câmera, e se você ficar olhando demais **eles olham de volta** com olhos humanos.
+
+**Coisas que não deviam estar lá** (mais frequentes a cada hora e noite): frases escritas na parede, olhos piscando no escuro, alguém atravessando o fundo, um balão subindo sozinho, um rosto espiando da borda da imagem, a fita que **pausa** e volta com algo diferente, e um rosto colado na lente por um instante. O que aparece numa câmera continua lá enquanto você olha.
+
+Na sala de segurança, uma **câmera no canto do teto** filma você e às vezes vira para te olhar.
 
 ## Som
 Reverb de prédio vazio, drone grave contínuo, rangidos, pancadas e arrastos distantes, a música do palco tocando sozinha, sussurros, crianças rindo, batimento cardíaco que acelera com o perigo, e tom próprio em cada sala (gerador, chuva no beco/estacionamento, lâmpada dos banheiros, geladeira da cozinha, computadores, fliperama).
@@ -60,4 +66,4 @@ Reverb de prédio vazio, drone grave contínuo, rangidos, pancadas e arrastos di
 
 ## Depuração
 `?debug` libera as teclas: `F` Gbon no escritório · `G` Shadow · `P` energia em 3% · `T` +1 hora · `C` Charles sai · `H` Sha na porta.
-`?debug&cena=cam1` … `cam16`, `office`, `luzL`, `luzR`, `gbon`, `low`, `js_bon`/`js_suzie`/`js_sha`/`js_charles` montam uma cena direto, com a IA parada. Extras: `&ch=0..3` (estágio do Boozoo), `&olhar` (já olhando o palco há tempo), `&raw` (sem filtro).
+`?debug&cena=cam1` … `cam16` (com `&odd=text|eyes|cross|balloon|peek|freeze|close` força um evento; `cena=office&odd` vira a câmera do teto), `office`, `luzL`, `luzR`, `gbon`, `low`, `js_bon`/`js_suzie`/`js_sha`/`js_charles` montam uma cena direto, com a IA parada. Extras: `&ch=0..3` (estágio do Boozoo), `&olhar` (já olhando o palco há tempo), `&raw` (sem filtro).

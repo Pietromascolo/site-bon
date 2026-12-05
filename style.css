@@ -17,7 +17,7 @@ body {
   width: min(100vw, 177.78vh);
   height: min(56.25vw, 100vh);
   image-rendering: auto;
-  filter: blur(0.55px) contrast(1.12) saturate(0.85);
+  filter: blur(0.45px) contrast(1.04) saturate(1.05);
   cursor: crosshair;
   touch-action: none;
 }
@@ -32,6 +32,6 @@ body {
 }
 
 @keyframes flicker {
-  0%   { opacity: 0.92; }
+  0%   { opacity: 0.97; }
   100% { opacity: 1; }
 }

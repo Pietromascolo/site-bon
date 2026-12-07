@@ -7,7 +7,8 @@
 
 const W = 640, H = 360;          // resolução interna (baixa = cara de fita)
 const OW = 900;                  // largura do escritório (panorâmica)
-const HOUR = 60;                 // segundos reais por hora do jogo
+const HOUR = 40;                 // segundos reais por hora do jogo (noite = 4 min)
+const PACE = 60 / HOUR;          // energia calibrada para horas de 60 s
 const FONT = '"VT323", "Courier New", monospace';
 const DEBUG = /[?&]debug/.test(location.search);
 const RAW = DEBUG && /[?&]raw/.test(location.search);   // depuração: pula o filtro VHS
@@ -1225,7 +1226,7 @@ function updatePlay(dt) {
 
   if (!S.po) {
     S.usage = 1 + (S.doors.L ? 1 : 0) + (S.doors.R ? 1 : 0) + (S.lights.L || S.lights.R ? 1 : 0) + (S.monitor ? 1 : 0);
-    S.drain = (0.16 + (S.usage - 1) * 0.14 + (S.night - 1) * 0.02) * DIFFS[CFG.diff].drain;
+    S.drain = (0.16 + (S.usage - 1) * 0.14 + (S.night - 1) * 0.02) * DIFFS[CFG.diff].drain * PACE;
     S.power -= S.drain * dt;
     if (S.power <= 0) startPowerOut();
   }

@@ -14,10 +14,15 @@ const RAW = DEBUG && /[?&]raw/.test(location.search);   // depuração: pula o f
 
 const screen = document.getElementById('screen');
 screen.width = W; screen.height = H;
-const out = screen.getContext('2d');
+// filtro VHS na placa de vídeo (WebGL). Sem WebGL (ou com ?cpu), cai no filtro antigo em JavaScript.
+const GLX = /[?&]cpu/.test(location.search) ? null
+  : screen.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
+const out = GLX ? null : screen.getContext('2d');
+// se a placa de vídeo reiniciar, recarrega a página para recriar o filtro
+if (GLX) { screen.addEventListener('webglcontextlost', e => e.preventDefault()); screen.addEventListener('webglcontextrestored', () => location.reload()); }
 const buf = document.createElement('canvas');
 buf.width = W; buf.height = H;
-const G0 = buf.getContext('2d', { willReadFrequently: true });
+const G0 = buf.getContext('2d', GLX ? { alpha: false } : { willReadFrequently: true });
 let g = G0;                      // trocado temporariamente para desenhar os monitores da mesa
 
 /* ---------------------------------------------------------------- utils */
@@ -2732,7 +2737,7 @@ function drawCrash() {
    distorção de lente nas bordas + scanlines + aberração RGB + dessaturação
    + granulação pesada + vinheta + rasgos de fita + roll + head-switching
    ===================================================================== */
-const outImg = out.createImageData(W, H);
+const outImg = out ? out.createImageData(W, H) : null;
 const vig = new Float32Array(W * H);
 const mapX = new Int16Array(W * H), mapY = new Int16Array(W * H);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -2754,11 +2759,152 @@ const rowShift = new Int16Array(H);
 const rowL = new Float32Array(W), pu = new Float32Array(W + 1), pv = new Float32Array(W + 1);
 let trackY = 0;
 
+const GLP = GLX && (() => {
+  const gl = GLX;
+  const VS = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
+  const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D img, rows;
+uniform vec2 R;
+uniform float glt, st, sat, cd, CR, nAmp, roll, trackY, seed, raw;
+float hash(vec2 q){ return fract(sin(dot(q, vec2(12.9898, 78.233)) + seed) * 43758.5453); }
+// barril: devolve o pixel de origem (ou -1 se fora)
+vec2 barrel(float x, float y){
+  float nx = (x - R.x * 0.5) / (R.x * 0.5), ny = (y - R.y * 0.5) / (R.y * 0.5);
+  float f = 1.0 + 0.07 * (nx * nx + ny * ny);
+  return floor(vec2(R.x * 0.5 + nx * f * R.x * 0.5, R.y * 0.5 + ny * f * R.y * 0.5) + 0.5);
+}
+vec3 tex(float x, float y){ return texture2D(img, vec2((clamp(x, 0.0, R.x - 1.0) + 0.5) / R.x, (y + 0.5) / R.y)).rgb * 255.0; }
+float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
+void main(){
+  float x = floor(gl_FragCoord.x), y = R.y - 1.0 - floor(gl_FragCoord.y);
+  vec2 m = barrel(x, y);
+  if (raw > 0.5) { gl_FragColor = (m.x < 0.0 || m.x >= R.x || m.y < 0.0 || m.y >= R.y) ? vec4(0,0,0,1) : vec4(tex(m.x, m.y) / 255.0, 1.0); return; }
+  if (m.x < 0.0 || m.x >= R.x || m.y < 0.0 || m.y >= R.y) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+  vec4 rw = texture2D(rows, vec2((y + 0.5) / R.y, 0.5));
+  float sh = rw.r * 255.0 - 128.0, drop = rw.g > 0.5 ? 60.0 : 0.0;
+  float ty = y - (trackY - 40.0);
+  float track = (ty > 0.0 && ty < 9.0) ? 1.0 - abs(ty - 4.5) / 4.5 : 0.0;
+  float sy = mod(m.y + roll, R.y);
+  float sx = clamp(m.x + sh + floor(track * 6.0 + 0.5), 0.0, R.x - 1.0);
+  float L = luma(tex(sx, sy));
+  // croma atrasado e borrado na horizontal
+  float U = 0.0, V = 0.0, cn = 0.0;
+  for (int k = -6; k <= 6; k++) {
+    float fk = float(k);
+    if (abs(fk) > CR) continue;
+    float xx = x + fk;
+    if (xx < 0.0 || xx > R.x - 1.0) continue;
+    cn += 1.0;
+    vec2 mm = barrel(xx, y);
+    if (mm.x < 0.0 || mm.x >= R.x) continue;
+    float s2 = clamp(mm.x + sh + floor(track * 6.0 + 0.5), 0.0, R.x - 1.0);
+    vec3 c = tex(max(s2 - cd, 0.0), sy);
+    float lj = luma(c);
+    U += c.b - lj; V += c.r - lj;
+  }
+  U = U / max(cn, 1.0) * sat; V = V / max(cn, 1.0) * sat;
+  float n = floor(hash(vec2(x, y)) * 255.0);
+  float stR = y >= R.y - 7.0 ? max(st, 0.5) : st;
+  L = 12.0 + L * 0.95 + (n - 128.0) * nAmp + drop + track * (n - 100.0) * 0.9;
+  if (stR > 0.0) { L = L * (1.0 - stR) + n * stR; U *= 1.0 - stR; V *= 1.0 - stR; }
+  float ln = clamp(L / 255.0, 0.0, 1.0), shd = (1.0 - ln) * (1.0 - ln), hl = ln * ln;
+  vec3 c = vec3(L + V, L - 0.509 * V - 0.194 * U, L + U);
+  c += vec3(shd * 7.0 + hl * 10.0, shd * 4.0 + hl * 3.0, shd * 3.0 - hl * 12.0);
+  float nx = (x - R.x * 0.5) / (R.x * 0.5), ny = (y - R.y * 0.5) / (R.y * 0.5);
+  float d = sqrt(nx * nx * 0.8 + ny * ny);
+  float v = max(0.06, 1.0 - pow(d / 1.25, 2.6) * 0.8);
+  if (mod(y, 2.0) > 0.5) v *= 0.93;
+  gl_FragColor = vec4(clamp(c * v, 0.0, 255.0) / 255.0, 1.0);
+}`;
+  const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  try {
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    gl.useProgram(pr);
+    const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
+    const mkTex = unit => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+    const tImg = mkTex(0), tRows = mkTex(1);
+    const U = {}; ['img', 'rows', 'R', 'glt', 'st', 'sat', 'cd', 'CR', 'nAmp', 'roll', 'trackY', 'seed', 'raw'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
+    gl.uniform1i(U.img, 0); gl.uniform1i(U.rows, 1); gl.uniform2f(U.R, W, H);
+    gl.viewport(0, 0, W, H);
+    return { gl, tImg, tRows, U, rowData: new Uint8Array(H * 4) };
+  } catch (e) { console.warn('WebGL indisponível, usando o filtro em JS:', e); return null; }
+})();
+
+function postGL() {
+  const P = GLP;
+  if (!P) { postCPUFallback(); return; }
+  const gl = P.gl, gl2 = fx.glitch, st = Math.min(1, fx.static);
+  const tm = performance.now() / 1000;
+  trackY = (trackY + 0.6) % (H + 80);
+  for (let y = 0; y < H; y++) rowShift[y] = Math.round(Math.sin(y * 0.045 + tm * 3) * 0.8);
+  if (gl2 > 0.05) {
+    const bands = 1 + Math.floor(gl2 * 4);
+    for (let b = 0; b < bands; b++) {
+      const by = Math.floor(Math.random() * H), bh = 2 + Math.floor(Math.random() * 30 * gl2);
+      const sh = Math.round((Math.random() - 0.5) * 80 * gl2);
+      for (let y = by; y < Math.min(H, by + bh); y++) rowShift[y] += sh;
+    }
+  }
+  for (let y = H - 7; y < H; y++) rowShift[y] += 6 + Math.floor(Math.random() * 10);
+  const rd = P.rowData;
+  for (let y = 0; y < H; y++) {
+    rd[y * 4] = clamp(rowShift[y] + 128, 0, 255);
+    rd[y * 4 + 1] = Math.random() < 0.003 + gl2 * 0.03 ? 255 : 0;
+  }
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, P.tRows);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, H, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, rd);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, P.tImg);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+  const U = P.U;
+  gl.uniform1f(U.glt, gl2); gl.uniform1f(U.st, st); gl.uniform1f(U.sat, fx.sat);
+  gl.uniform1f(U.cd, 2 + Math.round(gl2 * 6)); gl.uniform1f(U.CR, 3 + Math.round(gl2 * 3));
+  gl.uniform1f(U.nAmp, 0.025 + st * 0.4);
+  gl.uniform1f(U.roll, gl2 > 0.6 ? Math.floor(Math.random() * H * 0.12 * gl2) : 0);
+  gl.uniform1f(U.trackY, trackY); gl.uniform1f(U.seed, Math.random() * 1000);
+  gl.uniform1f(U.raw, RAW ? 1 : 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+// sem shader mas com WebGL na tela: mostra a imagem sem filtro
+function postCPUFallback() {
+  const gl = GLX;
+  if (!postCPUFallback.p) {
+    const VS = 'attribute vec2 p; varying vec2 u; void main(){ u = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5); gl_Position = vec4(p, 0.0, 1.0); }';
+    const FS = 'precision mediump float; uniform sampler2D img; varying vec2 u; void main(){ gl_FragColor = texture2D(img, u); }';
+    const pr = gl.createProgram();
+    [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([t, src]) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); gl.attachShader(pr, o); });
+    gl.linkProgram(pr); gl.useProgram(pr);
+    const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.viewport(0, 0, W, H);
+    postCPUFallback.p = true;
+  }
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
 function post() {
+  if (GLX) { postGL(); return; }
   if (postOff || RAW) { out.drawImage(buf, 0, 0); return; }
   let src;
+  const q0 = performance.now();
   try { src = g.getImageData(0, 0, W, H).data; }
   catch (e) { postOff = true; out.drawImage(buf, 0, 0); return; }   // file:// contamina o canvas
+  const qa = performance.now();
   const d = outImg.data;
   const gl = fx.glitch, st = Math.min(1, fx.static), sat = fx.sat;
   const cd = 2 + Math.round(gl * 6);                        // atraso do croma (cor "escorre" para a direita)
@@ -2816,7 +2962,10 @@ function post() {
       d[o] = r * v; d[o + 1] = gg * v; d[o + 2] = b * v; d[o + 3] = 255;
     }
   }
+  const q1 = performance.now();
   out.putImageData(outImg, 0, 0);
+  const q2 = performance.now();
+  PERF.gi = (PERF.gi || 0) * 0.95 + (qa - q0) * 0.05; PERF.lp = (PERF.lp || 0) * 0.95 + (q1 - qa) * 0.05; PERF.pi = (PERF.pi || 0) * 0.95 + (q2 - q1) * 0.05;
 }
 
 /* =====================================================================
@@ -2939,12 +3088,22 @@ window.addEventListener('keyup', e => { keys[e.key] = false; });
    LOOP
    ===================================================================== */
 let lastT = performance.now();
+const PERF = { on: DEBUG && /[?&]fps/.test(location.search), u: 0, r: 0, p: 0, f: 0 };
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000);
+  PERF.f = PERF.f * 0.95 + (now - lastT) * 0.05;
   lastT = now;
-  update(dt);
-  render();
-  post();
+  const t0 = performance.now(); update(dt);
+  const t1 = performance.now(); render();
+  if (PERF.on && GLX) { G0.setTransform(1, 0, 0, 1, 0, 0); G0.fillStyle = '#000'; G0.fillRect(150, 150, 340, 26); G0.fillStyle = '#0f0'; G0.font = '18px monospace'; G0.fillText(`${GLP ? 'GPU' : 'GL?'} u${PERF.u.toFixed(1)} r${PERF.r.toFixed(1)} p${PERF.p.toFixed(1)} f${PERF.f.toFixed(1)}`, 156, 169); }
+  const t2 = performance.now(); post();
+  const t3 = performance.now();
+  PERF.u = PERF.u * 0.95 + (t1 - t0) * 0.05; PERF.r = PERF.r * 0.95 + (t2 - t1) * 0.05; PERF.p = PERF.p * 0.95 + (t3 - t2) * 0.05;
+  if (PERF.on && out) {
+    out.fillStyle = '#000'; out.fillRect(0, 0, 470, 22);
+    out.fillStyle = '#0f0'; out.font = '16px monospace';
+    out.fillText(`u${PERF.u.toFixed(1)} r${PERF.r.toFixed(1)} p${PERF.p.toFixed(1)} f${PERF.f.toFixed(1)} gi${(PERF.gi||0).toFixed(1)} lp${(PERF.lp||0).toFixed(1)} pi${(PERF.pi||0).toFixed(1)}`, 4, 16);
+  }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

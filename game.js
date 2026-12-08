@@ -8,7 +8,7 @@
 const W = 640, H = 360;          // resolução interna (baixa = cara de fita)
 const OW = 900;                  // largura do escritório (panorâmica)
 const HOUR = 40;                 // segundos reais por hora do jogo (noite = 4 min)
-const PACE = 60 / HOUR;          // energia calibrada para horas de 60 s
+const PACE = 1;                  // multiplicador do gasto de energia (1 = gasto padrão por segundo)
 const FONT = '"VT323", "Courier New", monospace';
 const DEBUG = /[?&]debug/.test(location.search);
 const RAW = DEBUG && /[?&]raw/.test(location.search);   // depuração: pula o filtro VHS

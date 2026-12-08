@@ -387,6 +387,24 @@ const AU = {
     this.tone({ f: f * 2.01, type: 'sine', dur: 0.35, vol: 0.05, detune: det * 1.5, pan: -0.7 });
   },
   // Som de "travamento": um pedacinho de buffer repetindo em loop
+  // caixinha de música do palco, lenta e desafinada (final)
+  musicBoxSlow() {
+    for (let i = 0; i < 9; i++) {
+      const semi = MELODY[i % MELODY.length], f = 261.63 * Math.pow(2, semi / 12);
+      this.tone({ f, f2: f * 0.94, type: 'triangle', dur: 1.3, vol: 0.07, t: i * 0.55, detune: rand(-90, 90), lp: 1200, wet: 1 });
+    }
+  },
+  // o grito final: vários gritos empilhados, sirene subindo e descendo e trinado de fita
+  bizarre() {
+    const d = this.hard;
+    for (let k = 0; k < 4; k++) this.burst({ f: 1400 + k * 300, q: 0.4, dur: 0.9, vol: 1, dist: d, t: k * 0.65 });
+    this.burst({ f: 4000, type: 'highpass', dur: 2.6, vol: 0.8 });
+    this.tone({ f: 110, f2: 2600, type: 'sawtooth', dur: 2.7, vol: 0.5, dist: d, atk: 0.01 });
+    this.tone({ f: 2200, f2: 70, type: 'sawtooth', dur: 2.7, vol: 0.5, dist: d, atk: 0.01 });
+    this.tone({ f: 48, type: 'square', dur: 2.7, vol: 0.7, dist: d });
+    [[900, 180], [1230, 240], [640, 90]].forEach(([a, b]) => this.tone({ f: a, f2: b, type: 'sawtooth', dur: 1.2, vol: 0.4, dist: d, t: 1.3 }));
+    for (let i = 0; i < 50; i++) this.tone({ f: rand(150, 3000), type: 'square', dur: 0.05, vol: 0.14, t: i * 0.053 });
+  },
   crashBuzz(on) {
     if (!this.a) return;
     if (on) {
@@ -1203,6 +1221,10 @@ function update(dt) {
         document.title = 'bonsburgers.exe (Não está respondendo)';
       } else { setMode('over'); fx.static = 1; }
     }
+  } else if (mode === 'win') {
+    if (S.night >= 5 && modeT > 5.5) startFinale();
+  } else if (mode === 'finale') {
+    updateFinale(dt);
   } else if (mode === 'over') {
     fx.floor = modeT < 2 ? 0.75 : 0.45;
     AU.vol('staticG', fx.static * 0.3);
@@ -1442,6 +1464,7 @@ function debugScene() {
   if (sc === 'luzR') { S.lights.R = true; S.pan = OW - W; }
   if (sc === 'luzL') { anim('bon').loc = 'LDOOR'; S.lights.L = true; S.pan = 0; }
   if (sc === 'gbon') { spawnGbon(); S.gb.hold = true; }
+  if (sc === 'final') { S.night = 5; startFinale(); const ft = /[?&]ft=([\d.]+)/.exec(location.search); if (ft) FIN.dbg = +ft[1]; }
   if (/[?&]fecha/.test(location.search)) { S.doors.L = true; S.doorA.L = 0.6; }
   const pn = /[?&]pan=(\d+)/.exec(location.search);
   if (pn) S.pan = +pn[1];
@@ -2709,8 +2732,8 @@ function drawWin() {
   txt('6', W / 2 - 40, H / 2 + 66 - k * 60, 64, '#ece8d4', 'center');
   g.restore();
   txt('AM', W / 2 + 30, H / 2 + 6, 64, '#ece8d4', 'center');
-  if (modeT > 3) txt(S.night >= 5 ? '20 de julho de 1974. A Bon\'s Burgers fecha as portas. A fita acabou.' : `Você sobreviveu à noite ${S.night}.`, W / 2, H / 2 + 60, 22, '#a8a490', 'center');
-  if (modeT > 4.5 && Math.floor(performance.now() / 600) % 2) txt('[ clique para continuar ]', W / 2, H - 40, 18, '#a8a490', 'center');
+  if (modeT > 3) txt(S.night >= 5 ? 'Você sobreviveu à última noite.' : `Você sobreviveu à noite ${S.night}.`, W / 2, H / 2 + 60, 22, '#a8a490', 'center');
+  if (S.night < 5 && modeT > 4.5 && Math.floor(performance.now() / 600) % 2) txt('[ clique para continuar ]', W / 2, H - 40, 18, '#a8a490', 'center');
 }
 
 const CRASH_LINES = [
@@ -2731,6 +2754,106 @@ function drawCrash() {
   g.font = '15px "Courier New", monospace'; g.textAlign = 'left'; g.fillStyle = '#c8c8c8';
   for (let i = 0; i < n; i++) g.fillText(CRASH_LINES[i], 40, 50 + i * 20);
   if (Math.floor(performance.now() / 500) % 2) g.fillRect(40, 50 + n * 20 - 12, 9, 14);
+}
+
+/* ------------------------------------------------------------------
+   FINAL (zerou a noite 5): 6 AM, a fita continua gravando...
+   o Bon chega mais perto a cada piscada, silêncio, e o susto bizarro.
+   ------------------------------------------------------------------ */
+const FIN = { blink: 1.2, dark: 6.6, scare: 7.4, cut: 10.2, end: 11.4, dbg: 0 };
+const FTMP = document.createElement('canvas'); FTMP.width = W; FTMP.height = H;
+const FTX = FTMP.getContext('2d');
+const FIN_POS = [null, [150, 300, 190], [255, 325, 250], [315, 370, 330], [320, 520, 520]];
+function startFinale() {
+  setMode('finale');
+  S.monitor = false; S.monA = 0; S.lights.L = S.lights.R = false;
+  S.anims.forEach(a => { a.loc = 'STAGE'; });
+  FIN.stage = 0; FIN.next = FIN.blink + 0.9; FIN.off = 0; FIN.sfx = {};
+  AU.vol('amb', 0, 0.2); AU.vol('buzzG', 0); AU.vol('hissG', 0.25);
+}
+function updateFinale(dt) {
+  if (FIN.dbg) { modeT = FIN.dbg; }
+  const t = modeT, once = k => !FIN.sfx[k] && (FIN.sfx[k] = true);
+  fx.floor = 0.02; fx.sat = 0.9;
+  if (t > FIN.blink && t < FIN.dark) {
+    if (once('box')) AU.musicBoxSlow();
+    // a lâmpada pisca; a cada piscada ele está mais perto
+    FIN.off = Math.max(0, FIN.off - dt);
+    if (t > FIN.next && FIN.stage < 4) {
+      FIN.off = 0.22; FIN.stage++; FIN.next = t + 1.15 - FIN.stage * 0.12;
+      AU.lightClick(); AU.step(-0.3, 0.25 + FIN.stage * 0.15);
+      if (FIN.stage === 4) AU.breath(0);
+    }
+    if (FIN.dbg) { FIN.stage = Math.min(4, Math.floor((t - FIN.blink) / 1.0)); FIN.off = 0; }
+  } else if (t >= FIN.dark && t < FIN.scare) {
+    if (once('mute')) { AU.vol('hissG', 0); AU.vol('staticG', 0); }
+  } else if (t >= FIN.scare && t < FIN.cut) {
+    if (once('scare')) AU.bizarre();
+    fx.glitch = 0.7; fx.shake = 0.45; fx.static = 0.05 + Math.random() * 0.12;
+  } else if (t >= FIN.cut) {
+    fx.static = 0; fx.glitch = 0; fx.floor = 0;
+  }
+}
+// desenha um quadro "errado": um rosto diferente a cada poucos frames, esticado e pulsando
+function finaleFace(t) {
+  const who = ['bon', 'img', 'sha', 'bon', 'suzie', 'img'][Math.floor(t / 0.07) % 6];
+  const pulse = 1 + 0.25 * Math.abs(Math.sin(t * 22));
+  g.save();
+  g.translate(W / 2 + rand(-14, 14), H / 2 + rand(-10, 10));
+  g.rotate(Math.sin(t * 41) * 0.12);
+  g.scale(pulse * (Math.random() < 0.2 ? -1 : 1), pulse * (1 + 0.35 * Math.abs(Math.sin(t * 9))));
+  if (who === 'img' && IMG.js_bon) {
+    const im = IMG.js_bon, sc = Math.max(W / im.width, H / im.height) * 1.1;
+    g.drawImage(im, -im.width * sc / 2, -im.height * sc / 2, im.width * sc, im.height * sc);
+  } else if (VAR[who] && RIG[who]) {
+    const R = RIG[who], hh = H * 0.85 / R.split;
+    drawAnim(who, 0, hh * (1 - R.split * 0.5), hh, { eyes: 'human', nod: Math.sin(t * 60) * 0.6, tilt: Math.sin(t * 33) * 0.25 });
+  }
+  g.restore();
+}
+function drawFinale() {
+  const t = modeT;
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  if (t < FIN.blink) {
+    txt('PLAY ▶', 24, 36, 22, '#ece8d4');
+    txt('JUL. 20 1974   06:00:0' + Math.min(9, Math.floor(t * 3)) + ' AM', 24, 60, 18, '#ece8d4');
+    return;
+  }
+  if (t < FIN.dark) {
+    if (FIN.off > 0) return;                                   // apagão da lâmpada
+    g.save(); try { drawOffice(); } catch (e) { /* sem sala */ } g.restore();
+    g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, 0, W, H);
+    const ps = FIN_POS[FIN.stage];
+    if (ps) {
+      const shake = FIN.stage >= 3 ? rand(-2, 2) : 0;
+      drawAnim('bon', ps[0] + shake, ps[1], ps[2], { dark: 0.55 - FIN.stage * 0.08, eyes: 'human', tilt: FIN.stage === 4 ? 0.18 : 0.05 * FIN.stage });
+    }
+    txt('JUL. 20 1974   06:0' + Math.floor((t - FIN.blink) / 2) + ' AM', 24, 36, 16, '#ece8d4');
+    return;
+  }
+  if (t < FIN.scare) return;                                    // silêncio total
+  if (t < FIN.cut) {
+    const k = t - FIN.scare;
+    finaleFace(k);
+    // fatias da fita deslocadas para os lados
+    FTX.clearRect(0, 0, W, H); FTX.drawImage(buf, 0, 0);
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    for (let y = 0; y < H; y += 12) {
+      const off = Math.random() < 0.12 ? rand(-70, 70) : rand(-4, 4);
+      g.drawImage(FTMP, 0, y, W, 12, off, y, W, 12);
+    }
+    // inversão de cor em alguns quadros
+    if (Math.random() < 0.22) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+    if (k < 0.06 || Math.random() < 0.06) { g.fillStyle = 'rgba(240,240,230,0.85)'; g.fillRect(0, 0, W, H); }
+    if (Math.random() < 0.1) txt(pick(['RICHIE', 'FIQUE', 'NÃO SAIA', '722', 'VOCÊ OLHOU']), W / 2 + rand(-120, 120), H / 2 + rand(-80, 80), 70, '#ece8d4', 'center');
+    return;
+  }
+  if (t < FIN.end) return;                                      // corte seco
+  const a1 = clamp((t - FIN.end) / 1, 0, 1), a2 = clamp((t - FIN.end - 1.5) / 1, 0, 1);
+  txt('20 de julho de 1974.', W / 2, H / 2 - 24, 30, '#ece8d4', 'center', a1);
+  txt('A Bon\'s Burgers fecha as portas.', W / 2, H / 2 + 8, 22, '#a8a490', 'center', a1);
+  txt('A fita acabou.', W / 2, H / 2 + 44, 22, '#a8a490', 'center', a2);
+  if (t > FIN.end + 3 && Math.floor(performance.now() / 600) % 2) txt('[ clique para voltar ao menu ]', W / 2, H - 40, 18, '#a8a490', 'center');
 }
 
 /* =====================================================================
@@ -2991,6 +3114,7 @@ function render() {
     case 'over': drawOver(); break;
     case 'win': drawWin(); break;
     case 'crash': drawCrash(); break;
+    case 'finale': drawFinale(); break;
   }
   g.setTransform(1, 0, 0, 1, 0, 0);
 }
@@ -3030,10 +3154,11 @@ function handleClick(p, type) {
   if (mode === 'intro') { if (modeT > 0.5) { setMode('play'); AU.vol('amb', 1, 0.8); } return; }
   if (mode === 'over') { if (modeT > 2.5) { setMode('menu'); fx.static = 1; } return; }
   if (mode === 'win') {
-    if (modeT > 4.5) { if (S.night >= 5) { setMode('menu'); fx.static = 1; } else startNight(S.night + 1); }
+    if (modeT > 4.5 && S.night < 5) startNight(S.night + 1);
     return;
   }
   if (mode === 'crash') { if (modeT > 4) exitCrash(); return; }
+  if (mode === 'finale') { if (modeT > FIN.end + 3) { setMode('menu'); fx.static = 1; } return; }
   if (mode !== 'play') return;
 
   if (p.x > PBTN.x && p.x < PBTN.x + PBTN.w && p.y > PBTN.y && p.y < PBTN.y + PBTN.h) { pauseGame(); return; }
@@ -3056,6 +3181,7 @@ window.addEventListener('keydown', e => {
   keys[e.key] = true;
   AU.init();
   if (mode === 'crash') { if (modeT > 4) exitCrash(); return; }
+  if (mode === 'finale') { if (modeT > FIN.end + 3) { setMode('menu'); fx.static = 1; } return; }
   if (e.key === '-' || e.key === '_') { setVol(VOL.step - 1); return; }
   if (e.key === '+' || e.key === '=') { setVol(VOL.step + 1); return; }
   if (mode === 'config' && (e.key === 'Escape' || e.key === 'Enter')) { setMode(CFG.from); return; }
